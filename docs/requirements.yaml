@@ -1,0 +1,349 @@
+# Machine index of the requirements in docs/SPEC.md. Same fields as the Research Desk docs/spec/requirements.yaml.
+# tests: filled in by the builder PR that implements the requirement.
+requirements:
+- id: APP-001
+  title: Separate project and stack
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/app-001-stack.test.ts
+  decision: D-001, D-002, D-019
+- id: APP-002
+  title: Shared-password gate
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/app-002-auth.test.ts
+  decision: D-011
+- id: APP-003
+  title: Version label
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: low
+  tests: 
+    - tests/app-003-version.test.ts
+  decision: D-013
+- id: APP-004
+  title: Same-PR spec and changelog update
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/app-004-spec-sync.test.ts
+  decision: D-016
+- id: DATA-001
+  title: Schema as in docs/SCHEMA.md
+  area: DATA
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/data-001-schema.test.ts
+  decision: D-002, D-009
+- id: DATA-002
+  title: No master from parsed input alone
+  area: DATA
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-010
+- id: SEED-001
+  title: Subset seed, 13 approved postal areas
+  area: SEED
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/seed-001-areas.test.ts
+    - tests/raw-sources.test.ts
+  decision: D-004, D-005, D-006
+- id: SEED-002
+  title: Sources and attribution
+  area: SEED
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/seed-002-sources.test.ts
+  decision: D-007
+- id: SEED-003
+  title: Deduped masters
+  area: SEED
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/seed-003-dedupe.test.ts
+  decision: D-005
+- id: SEED-004
+  title: Load runs on the bot computer
+  area: SEED
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/seed-004-idempotent.test.ts
+    - tests/raw-sources.test.ts
+  decision: D-008
+- id: SEED-005
+  title: Alias and abbreviation tables
+  area: SEED
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/seed-005-aliases.test.ts
+  decision: D-003, D-018
+- id: PIPE-001
+  title: Normalize
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-002
+  title: Rule-based tokenizer
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-003
+  title: Layered candidate blocking
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-004
+  title: Weighted score
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-005
+  title: Bands and unit-conflict guard
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-006
+  title: Crosswalk writes
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-007
+  title: Match API
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: PIPE-008
+  title: Verification stub mode
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-012
+- id: PIPE-009
+  title: Hand-written test set
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: UI-001
+  title: Match tester page
+  area: UI
+  owner: Chief of Staff
+  since_version: v0.1.1
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: UI-002
+  title: Master list
+  area: UI
+  owner: Chief of Staff
+  since_version: v0.1.0
+  status: live
+  priority: normal
+  tests: 
+    - tests/ui-002-master-list.test.ts
+  decision: D-005
+- id: UI-003
+  title: Review queue page
+  area: UI
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-010
+- id: UI-004
+  title: Stats page
+  area: UI
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: low
+  tests: []
+  decision: D-014
+- id: UI-005
+  title: Batch CSV upload
+  area: UI
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-014
+- id: REV-001
+  title: Middle band to review
+  area: REV
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-003
+- id: REV-002
+  title: Reject goes to verification
+  area: REV
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-010, R-01
+- id: VER-001
+  title: Geoapify is the v0.1 provider
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-014
+- id: VER-002
+  title: Building-level check
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-014
+- id: VER-003
+  title: Result handling
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-010, D-014
+- id: VER-004
+  title: One verification path
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-010
+- id: VER-005
+  title: Daily budget well under 3,000 requests
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-014
+- id: VER-006
+  title: Attribution and future providers
+  area: VER
+  owner: Chief of Staff
+  since_version: v0.1.2
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-014, D-015
+- id: EVAL-001
+  title: Seeded dirty-data generator
+  area: EVAL
+  owner: Chief of Staff
+  since_version: v0.1.3
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-012
+- id: EVAL-002
+  title: Ground truth
+  area: EVAL
+  owner: Chief of Staff
+  since_version: v0.1.3
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-012
+- id: EVAL-003
+  title: Evaluation metrics
+  area: EVAL
+  owner: Chief of Staff
+  since_version: v0.1.3
+  status: planned
+  priority: normal
+  tests: []
+  decision: D-012
+- id: EVAL-004
+  title: Threshold grid
+  area: EVAL
+  owner: Chief of Staff
+  since_version: v0.1.3
+  status: planned
+  priority: low
+  tests: []
+  decision: D-012

@@ -1,0 +1,628 @@
+# Address MDM learning app: master spec
+
+- Status: v0.1.0 is live (December 10, 2026). Releases v0.1.1 through v0.1.3 remain planned. This is v0.1, and changes are expected (D-013).
+- Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
+- Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
+- Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
+
+---
+
+## 1. How to read this spec
+
+### 1.1 Files
+
+| File | Holds |
+|---|---|
+| `docs/SPEC.md` | This master spec: release plan, requirements with acceptance checks, pipeline, seed, generator, evaluation, env vars |
+| `docs/SCHEMA.md` | Postgres DDL, per-table data dictionary, ER diagram, data-flow diagram |
+| `docs/decisions.md` | Decisions `D-NNN` and removals `R-NN` (removals are not requirements) |
+| `CHANGELOG.md` | One section per version, newest first, planned versions at the top |
+| `docs/requirements.yaml` | Index of every requirement: id, title, area, owner, since_version, status, priority, tests, decision |
+| `AGENTS.md` | Rules every cloud-agent builder follows, including the same-PR spec update |
+| `docs/builds/v0.1.x/` | Per-release builder brief and launch prompt, if used (same as the desk's `docs/spec/builds/`) |
+
+**Naming note.** The desk keeps its master spec at `docs/spec/README.md` and splits requirements into area files under `docs/spec/`. Josh asked for `docs/SPEC.md` here, so this app keeps one master spec file. Everything else uses the desk's file names, including lowercase `docs/decisions.md` rather than `docs/DECISIONS.md`.
+
+### 1.2 Requirement IDs
+
+Same scheme as the desk: `<AREA>-<NNN>`, three digits, never reused. A retired requirement keeps its ID with `status: retired`.
+
+| Prefix | Area |
+|---|---|
+| `APP` | App shell, access, versioning and the spec process |
+| `DATA` | Database, schema and data architecture |
+| `SEED` | Seed data load |
+| `PIPE` | Matching pipeline (normalize, tokenize, block, score, band) |
+| `UI` | Pages and API routes |
+| `REV` | Review queue |
+| `VER` | Address verification (Geoapify) |
+| `EVAL` | Dirty-data generator and evaluation |
+
+### 1.3 Statuses and owners
+
+- Statuses: `live`, `known-bug`, `planned`, `retired` (the desk's four). Every requirement below is `planned` until its release merges.
+- Requirement owner: Chief of Staff (product, UI, data architecture, vendors, security, QA). Engineering: the cloud-agent builders. Josh merges PRs and pastes secrets (D-017).
+
+### 1.4 Requirement format
+
+```
+### <AREA>-<NNN> · <Title>
+- Owner: Chief of Staff · Since: v0.1.x · Status: planned · Priority: normal · Decision: D-NNN
+- Requirement: …
+- Acceptance: Given … when … then …
+```
+
+### 1.5 Change process (same-PR rule)
+
+Same rule as the desk's `AGENTS.md`:
+
+- Every PR cites the requirement IDs it adds, changes or retires, in the title or first lines of the description, e.g. `Changes: REV-002 · Adds: VER-002`.
+- The builder updates, **in the same PR**: this master spec (requirement text and acceptance line), `docs/requirements.yaml`, `docs/decisions.md` for any new decision or removal, `CHANGELOG.md` under the new version, and `APP_VERSION` in `src/lib/version.ts`.
+- Add or update an automated test for every new or changed requirement and list it in `tests:` in `requirements.yaml`. A requirement that can only be checked by hand says `manual: …`.
+- A reported bug always gets a check: a failing test first (or a manual check with a screenshot), then the fix.
+- Retire a requirement by setting `status: retired` with the version, never by deleting it, and add the removal to `docs/decisions.md`.
+- Josh merges each PR.
+
+---
+
+## 2. Release plan (v0.1)
+
+Four releases, one PR each, mapped to the four build milestones. Chief of Staff owns the order and dates; no dates are set yet.
+
+| Release | PR | Scope | Requirement IDs |
+|---|---|---|---|
+| v0.1.0 | 1 | Foundation and seed: Next.js scaffold, shared-password gate, DDL migrations, seed script for the 13 postal areas, alias and abbreviation files, master list | APP-001 to APP-004, DATA-001, SEED-001 to SEED-005, UI-002 |
+| v0.1.1 | 2 | Matching pipeline and tester | PIPE-001 to PIPE-009, UI-001 |
+| v0.1.2 | 3 | Review, Geoapify verification, batch, stats | DATA-002, REV-001, REV-002, VER-001 to VER-006, UI-003 to UI-005 |
+| v0.1.3 | 4 | Dirty-data generator and evaluation | EVAL-001 to EVAL-004 |
+
+---
+
+## 3. What it does
+
+It keeps a master list of standardized addresses. A new address comes in as free text. The app normalizes it, splits it into components, finds candidate masters with fuzzy matching, and then decides:
+- **Strong match:** link the input to the existing master ID.
+- **Middle score:** put it in a review queue for a person to approve or reject.
+- **Low score:** call the verification API (Geoapify, v0.1). If Geoapify confirms the address at building level, its standardized result becomes a new master record, or links to an existing master that matches. If it does not, the input stays unresolved and no master is created.
+
+A rejected review item follows the same verification path as a low-score input (D-010).
+
+---
+
+## 4. Requirements
+
+### 4.1 App shell and process (APP)
+
+### APP-001 · Separate project and stack
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-001, D-002, D-019
+- Requirement: The app lives in its own repo and its own Vercel project, separate from the Research Desk. Next.js (App Router) with the front end and API routes on Vercel Functions; TypeScript throughout; Neon Postgres through the Vercel Marketplace; no Blob store. Josh connects the Vercel project and adds Neon (D-019).
+- Acceptance: Given the repo, when it is opened, then it is a Next.js (App Router) TypeScript app, separate from josh-sheriff/research-desk, with no Blob store, and the README tells Josh to link a Vercel project and add Neon from the Marketplace.
+
+### APP-002 · Shared-password gate
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-011
+- Requirement: One shared password (`APP_PASSWORD`) protects every page and API route, the same approach as the Research Desk gate (desk SEC-001/SEC-002): the password is checked server-side and a signed session cookie keeps the user signed in.
+- Acceptance: Given no session cookie, when any page or `/api/*` route is requested, then the password page is shown or the API returns 401. Given the correct `APP_PASSWORD`, when the user signs in, then a signed session cookie is set and the pages load. Given a wrong password, then access is refused.
+
+### APP-003 · Version label
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: low · Decision: D-013
+- Requirement: The footer shows `APP_VERSION` from `src/lib/version.ts` (starting at v0.1.0), so each release is visible in the UI.
+- Acceptance: Given a merged release, when any page is opened, then the footer shows that release's version.
+
+### APP-004 · Same-PR spec and changelog update
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-016
+- Requirement: Every PR updates this spec, `docs/requirements.yaml`, `docs/decisions.md` (if a decision changed) and `CHANGELOG.md` in the same PR, and cites its requirement IDs (see §1.5).
+- Acceptance: Given a PR that changes behaviour, when it is opened, then the diff includes the spec and `CHANGELOG.md` entries for the IDs it cites. Given a PR without them, then it is not ready for Josh to merge.
+
+### 4.2 Data (DATA)
+
+### DATA-001 · Schema as in docs/SCHEMA.md
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-002, D-009
+- Requirement: Migrations create the tables in `docs/SCHEMA.md`: `master_address`, `source_address`, `match_candidate`, `review_queue`, `city_alias`, `abbreviation`, `dirty_batch`, `dirty_record`, `evaluation_run`, `evaluation_result` and the `v_evaluation_metrics` view, with the trigram GIN indexes. Extensions: `pg_trgm`, `unaccent`, `fuzzystrmatch`. Neon Free.
+- Acceptance: Given an empty Neon database, when the migrations run, then all tables, the view and the indexes exist, and the DDL matches `docs/SCHEMA.md`.
+
+### DATA-002 · No master from parsed input alone
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Requirement: No code path creates a `master_address` row directly from parsed user input. New masters come only from the seed (`origin = seed`) or from a verified Geoapify result (`origin = verification`).
+- Acceptance: Given any input, including a review item the user rejects, when it is processed, then no master is inserted unless verification confirms the address (VER-003).
+
+### 4.3 Seed (SEED)
+
+### SEED-001 · Subset seed, 13 approved postal areas
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-004, D-005, D-006
+- Requirement: Seed only the 13 approved postal areas in §6.2 (a subset per city), chosen to cover former-municipality, community, enclave, French, neighbourhood and postal-city aliases.
+- Acceptance: Given the seed script, when it finishes, then `master_address` has rows for each of the 13 postal areas, the count per area is reported, and no rows from other areas are loaded.
+
+### SEED-002 · Sources and attribution
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-007
+- Requirement: Canadian rows come from the StatCan National Address Register (June 2026). US rows come from NYC AddressPoint, LA County CAMS and Cook County Address Points, not NAD. Each source's attribution is recorded in the README and shown on the stats page.
+- Acceptance: Given the seeded database, when a master's `seed_source` is read, then it is one of `statcan_nar_2026_06`, `nyc_addresspoint`, `lacounty_cams`, `cook_county_address_points`.
+
+### SEED-003 · Deduped masters
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-005
+- Requirement: Rows with no street number or street name are dropped. The committed sample `data/seed/all_sample.csv` is the extract after that drop (the 81 empty rows were removed when the sample was built, so this file has 89,513 data rows). Duplicates are removed on `(unit, match_key)`. There is no unique constraint on the address itself, because Cook County repeats addresses.
+- Acceptance: Given the committed sample, when it is loaded, then 89,513 rows are read, 2,037 duplicate rows are dropped on `(unit, match_key)`, and 87,476 distinct unit-level masters are stored.
+
+### SEED-004 · Load runs on the bot computer
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-008
+- Requirement: The seed load is a one-time script on the bot computer, not a Vercel Function. It downloads, filters, standardizes, dedupes, writes a CSV and loads Neon with `COPY` over `DATABASE_URL_UNPOOLED`. It is idempotent (upsert on `(seed_source, seed_source_id)`).
+- Acceptance: Given the script run twice, when the second run finishes, then the master count is unchanged.
+
+### SEED-005 · Alias and abbreviation tables
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-003, D-018
+- Requirement: `city_alias` is loaded from a curated repo file, for example NORTH YORK, SCARBOROUGH, ETOBICOKE, YORK, EAST YORK → TORONTO; OAK RIDGES → RICHMOND HILL; WESTMOUNT → MONTRÉAL; FLUSHING, ASTORIA, QUEENS → NEW YORK CITY; HOLLYWOOD, VAN NUYS → LOS ANGELES. `abbreviation` is loaded from the Canada Post and USPS lists (§5.1).
+- Acceptance: Given the alias file, when it is loaded, then `OAK RIDGES` maps to `RICHMOND HILL` and each former Toronto municipality maps to `TORONTO`.
+
+### 4.4 Pipeline (PIPE)
+
+### PIPE-001 · Normalize
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Uppercase, strip punctuation, collapse spaces, and map abbreviations to canonical forms from `abbreviation`. Only ST→RUE, AVE→AV and BLVD→BOUL are English/French street-type equivalents.
+- Acceptance: Given `1730 Eglinton Avenue East`, when normalized, then the street type is `AVE` and the direction is `E`.
+
+### PIPE-002 · Rule-based tokenizer
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: A TypeScript parser (no libpostal) outputs unit, street number, street number suffix, street name, street type, direction, city, province or state, postal or ZIP code, and country. It handles French order (type before name) and Queens-style hyphenated house numbers.
+- Acceptance: Given `1810 Rue Masson, app. 3, Montréal QC H2H 2P1`, when parsed, then unit `3`, number `1810`, type `RUE`, name `MASSON`. Given `146-27 25th Road, Flushing, NY 11354`, then street number `146-27` and no unit.
+
+### PIPE-003 · Layered candidate blocking
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Stop at the first layer that returns candidates: (1) same postal code, loosened to the FSA for CA; (2) no postal code: the `city_alias` canonical city group; (3) fallback: same province or state, same street number, trigram match on street name.
+- Acceptance: Given an input with no postal code and city `OAK RIDGES`, when blocking runs, then the city_alias layer is used and recorded in `blocking_layer`.
+
+### PIPE-004 · Weighted score
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Weighted sum of per-component similarities with the starting weights in §5.3 (city weighted low). Weights are config values, tuned in v0.1.3.
+- Acceptance: Given a candidate, when scored, then `component_scores` in `match_candidate` holds each component and the total.
+
+### PIPE-005 · Bands and unit-conflict guard
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Strong ≥ 0.90 links to the master; middle 0.70 to < 0.90 goes to review; low < 0.70 goes to verification (starting thresholds, tuned in v0.1.3). If both sides have a unit and they differ, cap the band at middle.
+- Acceptance: Given the same building with a different unit on each side and a score of 0.95, when banded, then the band is middle and the input goes to review.
+
+### PIPE-006 · Crosswalk writes
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Every input writes a `source_address` row with raw text, parsed components, score, band, blocking layer, decision and match method; the top candidates go to `match_candidate`.
+- Acceptance: Given any match request, when it returns, then one `source_address` row exists for it with its band and decision.
+
+### PIPE-007 · Match API
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: `POST /api/match` runs the pipeline for one address and returns parsed components, blocking layer, top 5 candidates with component scores, band and decision.
+- Acceptance: Given a valid address, when posted, then the JSON has all of those fields.
+
+### PIPE-008 · Verification stub mode
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-012
+- Requirement: The match path has a stub mode that skips the verification call, so evaluation and tests never create masters or spend Geoapify credits.
+- Acceptance: Given stub mode, when a fake record lands in the low band, then no Geoapify request is made and no master is inserted.
+
+### PIPE-009 · Hand-written test set
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: The 31 cases in §9 run as automated tests against the seeded database (verification stubbed for cases 29 and 30 until v0.1.2).
+- Acceptance: Given the test run, when it finishes, then each case's band and linked master are reported against its expected result.
+
+### 4.5 UI (UI)
+
+### UI-001 · Match tester page
+- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: Paste one address; shows parsed components, blocking layer, top 5 candidates with per-component scores, total score, band, decision and linked master ID.
+- Acceptance: Given an address pasted into the tester, when submitted, then all of those are shown.
+
+### UI-002 · Master list
+- Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-005
+- Requirement: Search (trigram on `match_key`) and filter by city group, postal area and origin; shows the linked source count per master.
+- Acceptance: Given the seeded database, when an L4E address is searched, then Richmond Hill L4E masters are listed.
+
+### UI-003 · Review queue page
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Requirement: Pending middle-band cases with the input, suggested master and scores. Two actions: **Approve** (link to the suggested master) and **Reject** (send to verification).
+- Acceptance: Given a pending item, when the user clicks Reject, then the item leaves pending and the verification outcome is shown (verified and linked, verified and new master, or not found).
+
+### UI-004 · Stats page
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: low · Decision: D-014
+- Requirement: Masters by city group and source, source records by band and decision, review backlog, verification calls today against the daily budget, and source and Geoapify attribution.
+- Acceptance: Given verification calls today, when the stats page opens, then it shows today's count against `VERIFICATION_DAILY_BUDGET`.
+
+### UI-005 · Batch CSV upload
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Requirement: CSV of raw addresses (one column), capped at 500 rows (Vercel request bodies are limited to 4.5 MB). Each row runs the same pipeline. Verification calls from a batch count toward the daily budget; rows over the budget are marked "verification skipped (budget)". Results downloadable with decisions.
+- Acceptance: Given a 600-row CSV, when uploaded, then it is rejected with a message. Given a 500-row CSV, then each row shows a decision and the results CSV downloads.
+
+### 4.6 Review (REV)
+
+### REV-001 · Middle band to review
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-003
+- Requirement: A middle-band input creates a `review_queue` row (`status = pending`) with the top candidate as the suggestion.
+- Acceptance: Given a middle-band input, when the match returns, then a pending review row exists for it.
+
+### REV-002 · Reject goes to verification
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010 (replaces R-01)
+- Requirement: Rejecting a review item sends the input to verification instead of creating a master from the parsed input, because inputs can be fabricated (for example "123 Mickey Mouse St"). Approve links to the suggested master.
+- Acceptance: Given a pending review item, when the user rejects it, then `review_queue.status = rejected_to_verification` and verification runs once on the input (unless the daily budget is used up). Given the user approves, then `status = approved` and the source links to the suggested master.
+
+### 4.7 Verification (VER)
+
+### VER-001 · Geoapify is the v0.1 provider
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Requirement: The provider adapter is selected by `VERIFICATION_PROVIDER`, default `geoapify`. The adapter reads `GEOAPIFY_API_KEY` server-side only and calls the Geoapify Geocoding API (`https://api.geoapify.com/v1/geocode/search`) with structured parameters.
+- Acceptance: Given `VERIFICATION_PROVIDER` unset, when verification runs, then Geoapify is used. Given the rendered pages and browser network traffic, then the key does not appear.
+
+### VER-002 · Building-level check
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Requirement: A Geoapify result counts as **verified** only if it is at building level and its street and house number agree with the input. Anything below building-level confidence, or with a street or house-number mismatch, counts as **not found**.
+  - Building level (proposed reading of Geoapify's fields): `rank.match_type` is `full_match` or `match_by_building`, and `rank.confidence_building_level` = 1. Geoapify describes `match_type` as the address level that matched and `confidence_building_level` as whether the building is correct ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)). Check against real responses in v0.1.2.
+  - Mismatch: after normalization (PIPE-001), the returned `housenumber` differs from the parsed input street number, or the returned `street` has trigram similarity below a config threshold to the parsed input street name (start 0.6, to be tuned).
+  - The raw response is stored in `source_address.verification_response`.
+- Acceptance: Given `123 Mickey Mouse St` and a Geoapify result at street or city level, when checked, then `verification_status = not_found`. Given a result whose house number differs from the input, then `not_found`. Given a building-level result with matching house number and street, then `verified`.
+
+### VER-003 · Result handling
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010, D-014
+- Requirement: **Verified:** standardize the Geoapify result into the app's components; if it matches an existing master, link (`verification_linked`); otherwise insert a new master with `origin = verification` and `verification_provider = geoapify` (`verification_new`). **Not found, partial or error:** no master; `decision = unresolved`; shown on the stats page.
+- Acceptance: Given a verified result that matches an existing master, then no duplicate master is created and the source links to it. Given not found, then `master_id` stays NULL.
+
+### VER-004 · One verification path
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Requirement: Low-band inputs and rejected review items go through the same verification code path and the same rules (VER-002, VER-003).
+- Acceptance: Given a rejected review for a fabricated address, when verification returns not found, then no master exists for it.
+
+### VER-005 · Daily budget well under 3,000 requests
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Requirement: Geoapify Free allows 3,000 credits a day, 1 credit per geocoding request ([Geoapify pricing](https://www.geoapify.com/pricing/)). The app counts its Geoapify calls per UTC day (from `source_address.verification_provider` and call time) and stops calling when it reaches `VERIFICATION_DAILY_BUDGET`. Proposed default 300 (10% of the free quota). Inputs past the budget are stored as `unresolved`, marked "verification skipped (budget)". Evaluation always uses stub mode (PIPE-008).
+- Acceptance: Given the day's call count equals the budget, when another low-band input arrives, then no Geoapify request is made and the input is marked "verification skipped (budget)".
+
+### VER-006 · Attribution and future providers
+- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014, D-015
+- Requirement: The UI shows the attribution Geoapify's free plan requires: "Powered by Geoapify" (linked to https://www.geoapify.com/) and "© OpenStreetMap contributors" (linked to https://www.openstreetmap.org/copyright), in the footer of every page and next to any verification result. The Google Address Validation adapter is a documented future option only and is not built in v0.1.
+- Acceptance: Given any page, when it loads, then the footer shows both credits with their links.
+
+### 4.8 Evaluation (EVAL)
+
+### EVAL-001 · Seeded dirty-data generator
+- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Requirement: `scripts/generate_dirty.ts --seed 20261210 --volume 1000 --batch-name dirty_v1` reads clean masters, applies the mutation mix in §7 and writes `dirty_batch` and `dirty_record`. Volume 500 to 2,000.
+- Acceptance: Given the same seed and the same masters, when the generator runs twice, then the output files are byte-identical.
+
+### EVAL-002 · Ground truth
+- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Requirement: Output `dirty_sources.csv` and `dirty_ground_truth.csv` (§7). Each dirty record stores its expected master (`expected_master_id`, NULL for fake) and expected outcome.
+- Acceptance: Given a fake record, when its ground truth is read, then `expected_master_id` is NULL and `is_fake` is true.
+
+### EVAL-003 · Evaluation metrics
+- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode, writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8).
+- Acceptance: Given a completed evaluation, when the report is produced, then it has a row per band and a row per mutation type.
+
+### EVAL-004 · Threshold grid
+- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: low · Decision: D-012
+- Requirement: Grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80 in steps of 0.01, with a recommended pair (strong-band precision ≥ 0.98 and the highest strong-band recall; the 0.98 target is a proposal).
+- Acceptance: Given the evaluation report, when opened, then it shows the grid and the recommended pair.
+
+---
+
+## 5. Pipeline details
+
+### 5.1 Normalize and tokenize
+
+- Abbreviation lookups: Canada Post addressing guidelines, section 5 "Symboles et abréviations" ([PDF](https://www.canadapost-postescanada.ca/scp/doc/fr/soutien/directives-dadressage.pdf)); USPS Publication 28 Appendix C1 street suffixes and C2 secondary unit designators ([C1](https://pe.usps.com/TEXT/pub28/pub28apc_002.htm), [C2](https://pe.usps.com/text/pub28/pub28apc_003.htm)).
+- French order: a French street type comes before the name unless the name is an ordinal, so both "RUE MASSON" and "MASSON RUE" must parse.
+- Queens-style house numbers such as `21-13 27 RD` are one street number. A leading `5-123` in Canada is unit 5, number 123. The parser decides using the country and the token after the hyphen.
+
+### 5.2 Blocking layers
+
+1. Same postal code. If none and the country is CA, loosen to the 3-character FSA.
+2. No postal code: look up the city in `city_alias` and block on the canonical city group.
+3. Fallback: same province or state, same street number, trigram match on street name (`ma_street_key_trgm`).
+
+### 5.3 Starting weights (to be tuned)
+
+| Component | Weight | Similarity |
+| --- | --- | --- |
+| Street number | 0.30 | Exact = 1, else 0 |
+| Street name | 0.30 | `similarity()` (pg_trgm) on unaccented names |
+| Postal code | 0.15 | Full exact = 1, FSA/ZIP5 only = 0.6, missing = 0.5 (neutral), conflict = 0 |
+| Unit | 0.10 | Both empty = 1, exact = 1, one missing = 0.3, conflict = 0 |
+| Street type | 0.05 | Exact or equivalent = 1, missing = 0.5 |
+| Direction | 0.05 | Same as street type |
+| City | 0.05 | Same alias group = 1, else trigram similarity (kept low on purpose) |
+
+### 5.4 Starting bands (to be tuned)
+
+| Band | Score | Action |
+| --- | --- | --- |
+| Strong | ≥ 0.90 | Link to the existing master (`decision = linked`) |
+| Middle | 0.70 to < 0.90 | Add to `review_queue` (`decision = in_review`) |
+| Low | < 0.70 | Call the verification API (see §11, VER-002) |
+
+Guard: if the unit conflicts (both sides have a unit and they differ), cap the band at middle (PIPE-005).
+
+---
+
+## 6. Seed data
+
+### 6.1 Sources
+
+| Area | Source | Download | Format | Licence | Rows in source for the city |
+| --- | --- | --- | --- | --- | --- |
+| Toronto, Montreal, Vancouver, Richmond Hill | Statistics Canada, National Address Register, June 2026 | https://www150.statcan.gc.ca/n1/pub/46-26-0002/2022001/202606.zip | ZIP of CSV files, one set per province (`Addresses/Address_35…` ON, `_24` QC, `_59` BC) | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence), attribution required | Mailing municipality `TORONTO` 505,016; `NORTH YORK` 296,063; `SCARBOROUGH` 234,568; `ETOBICOKE` 164,966; `YORK` 64,912; `EAST YORK` 49,790; `MONTRÉAL` 658,037; `VANCOUVER` 364,530; `RICHMOND HILL` 77,222 (counted from the file) |
+| New York City | NYC Open Data, AddressPoint | https://data.cityofnewyork.us/resource/uf93-f8nk.csv | CSV (Socrata API, filter by `zipcode`) | NYC Open Data: no licence requirement or restrictions on use (NYC Admin Code § 23-502) | 967,871 address points, of which Queens (`boroughcode=4`) 360,356 |
+| Los Angeles | LA County CAMS address points | https://arcgis.gis.lacounty.gov/arcgis/rest/services/LACounty_Dynamic/CAMS/MapServer/1/query | ArcGIS REST JSON, paginated (1,000 per page) | OpenAddresses source record lists LA County terms allowing copy, adapt and commercial use ([source](https://github.com/openaddresses/openaddresses/blob/master/sources/us/ca/los_angeles.json)) | 922,263 where `LegalComm = 'Los Angeles'` |
+| Chicago | Cook County Address Points | https://datacatalog.cookcountyil.gov/resource/78yw-iddh.csv | CSV (Socrata API) | Public download; explicit licence not stated on the dataset page (unverified) | 582,501 where `inc_muni = 'Chicago'` |
+| (Considered) US national | USDOT National Address Database, release 24 | https://data.transportation.gov/dataset/National-Address-Database-NAD-Text-File/fc2s-wawr | TXT.zip, 8.48 GB compressed, 42.1 GB uncompressed, Deflate64 | US federal work, public domain; not for use as a mailing list ([disclaimer](https://www.transportation.gov/mission/open/gis/national-address-database/national-address-database-nad-disclaimer)) | Nationwide 99,226,272 |
+
+**US source decision: use the three city/county sources, not NAD.** Reasons:
+- NAD comes as one national file of 8.48 GB compressed, and it uses Deflate64. The standard Python `zipfile`/`zlib` could not decompress it; I needed the `inflate64` package to stream it.
+- The streaming read broke partway through (at about 4 GB compressed). Up to that point there were no California rows, and Texas and Virginia had only a few hundred and 11 rows. So I could not confirm NAD coverage for Los Angeles. A third-party measurement puts NAD release 24 at 17% of California addresses ([GitHub issue](https://github.com/sister-software/mailwoman/issues/2968)). Treat LA coverage in NAD as unverified.
+- The city sources can be filtered by ZIP through an API, so the seed script downloads only the sample ZIPs.
+
+NAR notes:
+- NAR uses the **mailing municipality**, so former Toronto municipalities appear as their own names: `NORTH YORK`, `SCARBOROUGH`, `ETOBICOKE`, `YORK`, `EAST YORK`. That gives the alias test real data.
+- In NAR, **Oak Ridges is not a mailing municipality**. Richmond Hill L4E has 18,222 rows, and L4E is the FSA for Oak Ridges ([Wikipedia: Oak Ridges](https://en.wikipedia.org/wiki/Oak_Ridges,_Ontario)). The Oak Ridges alias is therefore a curated `city_alias` row that maps to Richmond Hill.
+
+### 6.2 Sample design (Josh: subset per city)
+
+| City group | Postal area | Why | Rows loaded |
+| --- | --- | --- | --- |
+| Toronto | M5C (mailing `TORONTO`) | Downtown core, many units | 3,099 |
+| Toronto | M4A (`NORTH YORK`) | Former municipality alias | 6,197 |
+| Toronto | M1X (`SCARBOROUGH`) | Former municipality alias, basement units | 4,288 |
+| Toronto | M8X (`ETOBICOKE`) | Former municipality alias | 5,647 |
+| Richmond Hill | L4E | Oak Ridges community alias | 18,154 |
+| Montreal | H2H (`MONTRÉAL`) | French street types (RUE, BOUL, AV), accents (DES ÉRABLES) | 9,603 |
+| Montreal | H3Y (`WESTMOUNT`) | Former city / enclave alias | 3,350 |
+| Vancouver | V6C | West-coast control, many units | 2,806 |
+| New York City | 11354 (Queens) | Flushing neighbourhood as city; hyphenated house numbers | 5,822 |
+| New York City | 11102 (Queens) | Astoria neighbourhood as city | 3,107 |
+| Los Angeles | 90028 | Hollywood postal city | 5,792 |
+| Los Angeles | 91401 | Van Nuys postal city | 9,591 |
+| Chicago | 60614 | Lincoln Park area | 12,057 |
+| **Total** | | | **89,513** (87,476 distinct unit + address) |
+
+Rows loaded are counted from the downloaded files after dropping 81 rows with no street number or street name. The Flushing, Astoria, Hollywood and Van Nuys labels come from secondary ZIP-code listings and are unverified against USPS. They are curated alias rows either way.
+
+### 6.3 Size and Neon plan
+
+Measured by loading this sample into a local Postgres 17 with the full `master_address` DDL from `SCHEMA.md`, including 2 trigram GIN indexes and 6 btree indexes:
+
+| | Rows | master_address incl. indexes | Per row |
+| --- | --- | --- | --- |
+| Sample (13 postal areas) | 89,513 | 69.0 MB | about 808 B |
+| Full six cities + Richmond Hill (extrapolated) | 4,887,739 | about 3.7 GB | same |
+
+- Neon **Free**: 1 GB Postgres storage per project, 100 CU-hours per project per month, scale to zero after 5 minutes. Neon **Launch**: $0.35 per GB-month storage, $0.106 per CU-hour, no minimum fee ([Neon plans](https://neon.com/docs/introduction/plans)).
+- The other tables are small at this scale. The dirty batch is 500 to 2,000 rows, and source and candidate rows are a few multiples of that.
+- **Recommendation: the sample above on Neon Free, $0/month.** It uses about 7% of the 1 GB. The full six cities would be about 3.7 GB, which is over the Free limit. On Launch that storage would cost about 3.7 × $0.35 ≈ $1.30/month plus compute. No paid plan is needed.
+
+### 6.4 Where the seed load runs
+
+Run it as a **one-time script on the bot computer**, not in a Vercel Function:
+- The NAR zip is 1.67 GB and unpacks to about 5.9 GB. It has to be streamed and filtered.
+- Vercel Functions on Pro default to 300 s, with a maximum of 800 s (1,800 s extended maximum, beta) ([Vercel limits](https://vercel.com/docs/functions/limitations)). Request bodies are limited to 4.5 MB ([payload error](https://vercel.com/docs/errors/function_payload_too_large)).
+- The script downloads, filters to the chosen FSAs/ZIPs, standardizes, dedupes on `(unit, match_key)`, writes a CSV, and loads it into Neon with `COPY` over `DATABASE_URL_UNPOOLED`. Then it loads `city_alias` and `abbreviation` from repo files, and runs `ANALYZE`.
+- It is idempotent: it upserts on `(seed_source, seed_source_id)`.
+
+---
+
+## 7. Dirty-data generator (repeatable)
+
+Script: `scripts/generate_dirty.ts`. Inputs: `--seed 20261210 --volume 1000 --batch-name dirty_v1`. It reads clean masters from `master_address`, applies mutations with a seeded pseudo-random generator, and writes `dirty_batch` and `dirty_record` plus two CSV files.
+
+**Target volume:** default 1,000 records, allowed range 500 to 2,000.
+
+| Mutation type | Share | Example (from a real sample row) |
+| --- | --- | --- |
+| `abbrev_swap` | 15% | `1730 EGLINTON AVENUE EAST` instead of `AVE E` |
+| `dropped_postal` | 10% | postal code removed |
+| `wrong_postal` | 5% | a neighbouring FSA/ZIP, or one character changed |
+| `typo` | 12% | transposed or substituted letters: `EGLINTN`, `EGLINTNO` |
+| `alias_city` | 12% | `NORTH YORK` written as `TORONTO`, `OAK RIDGES` for Richmond Hill L4E, `FLUSHING` for Queens |
+| `unit_format` | 10% | `Unit 101`, `#101`, `101-1730`, `Apt 101`, `App. 101` |
+| `punctuation_spacing` | 6% | extra commas, double spaces, periods |
+| `casing` | 5% | all lowercase or mixed case |
+| `fr_en_variant` | 8% | `4383 AVENUE DES ERABLES`, `RUE MASSON 1810`, accents dropped |
+| `field_order` | 5% | city before street, postal code first |
+| `noise` | 4% | `ATTN: RECEIVING`, `C/O`, trailing phone-like text |
+| `fake` | 8% | street number far outside the real range, or an invented street name in a real postal area |
+
+**Multiple mutations:** 60% of non-fake records get one mutation, 30% get two and 10% get three. `mutation_types` lists all of them.
+
+**Output format:**
+- `dirty_sources.csv`: `dirty_record_id, seq, dirty_text`
+- `dirty_ground_truth.csv`: `dirty_record_id, expected_master_id, is_fake, mutation_types, expected_outcome`
+- The same rows go into `dirty_record`. The same seed and the same masters give byte-identical files.
+
+**Expected outcomes:**
+- Real address with light mutations: `link_existing`.
+- Real address with heavy mutations (wrong postal plus typo, and so on): `review_or_link`.
+- Fake: `no_master`, which means it should reach the verification step or end unresolved, and must not link to a real master.
+
+---
+
+## 8. Evaluation and threshold tuning
+
+Script: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70`. It sends each dirty record through the match path, writes `evaluation_run` and `evaluation_result`, and produces a Markdown report.
+
+Definitions:
+- **Strong band precision:** of records decided strong, the share linked to the ground-truth master.
+- **Strong band recall:** of real (non-fake) records, the share decided strong and linked correctly.
+- **Middle band precision:** of records in review, the share whose suggested master is the ground truth.
+- **Low band:** the share of fake records that land in low (good), and the share of real records that land in low (missed).
+- **Per mutation type:** the same metrics, sliced by each value in `mutation_types`. A record with several mutations counts in each slice.
+
+Tuning: grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80, in steps of 0.01 (EVAL-004).
+
+Verification runs in `stub` mode during evaluation, so fake addresses never create masters or spend Geoapify credits (PIPE-008).
+
+---
+
+## 9. Hand-written test set (31 cases)
+
+Every "expected master" is a real row in the sample. Cases 29 and 30 depend on the Geoapify not-found rule (VER-002).
+
+| # | Input | Case | Expected |
+| --- | --- | --- | --- |
+| 1 | `101-1730 EGLINTON AVE E, NORTH YORK, ON M4A 2X9` | Clean, Canadian unit-hyphen | Strong → unit 101 master |
+| 2 | `Unit 101, 1730 Eglinton Avenue East, Toronto, Ontario` | Abbreviation + alias city + no postal | Strong → same master |
+| 3 | `#101 1730 Eglinton Ave E, N York ON M4A2X9` | Unit `#`, alias spelling | Strong or middle |
+| 4 | `1730 Eglinton Ave E, Toronto, ON M4A 2X9` | Building-level input, master has units | Middle (unit missing) → review |
+| 5 | `12261 Yonge Street, Oak Ridges, ON L4E 3M7` | Oak Ridges alias, Richmond Hill master | Strong → Richmond Hill L4E master |
+| 6 | `12261 Yonge St, Oak Ridges ON` | Alias, no postal | Strong or middle via city_alias layer |
+| 7 | `22 Baffin Court, Scarborough, ON M1X 1H3` | Court→CRT, former municipality | Strong |
+| 8 | `10 Anewen Drive North York Ontario` | No postal, alias | Strong or middle |
+| 9 | `2-113 Church St, Toronto ON M5C 2G5` | Unit-hyphen vs building row | Strong → unit 2 master |
+| 10 | `113 Church Street, Toronto` | No unit, no postal | Middle → review |
+| 11 | `A-2887 Bloor St W, Etobicoke ON M8X 1B3` | Letter unit, former municipality | Strong |
+| 12 | `1810 Rue Masson, app. 3, Montréal QC H2H 2P1` | French type before name, French unit designator | Strong |
+| 13 | `1810 Masson, Montreal, QC` | Missing type, unaccented city, no postal | Middle → review |
+| 14 | `4383 avenue des Érables, Montréal (Québec) H2H 2C7` | French order, accents, parentheses | Strong |
+| 15 | `4383 Des Erables Ave, Montreal QC` | Accents dropped, English type | Strong or middle |
+| 16 | `1801 Mont-Royal Ave E, Montreal QC H2H 1J2` | Dropped "DU" in street name | Middle or strong (trigram) |
+| 17 | `57 Belvedere Circle, Westmount, QC H3Y 1G7` | Westmount as city | Strong |
+| 18 | `1901-1077 Cordova Street West, Vancouver BC V6C 2C6` | Unit-hyphen, W | Strong |
+| 19 | `1077 Cordova St W Unit 1902, Vancouver` | Unit at end, no postal | Strong or middle |
+| 20 | `146-27 25th Road, Flushing, NY 11354` | Queens hyphen number, neighbourhood city | Strong |
+| 21 | `146-27 25 Rd, Queens, NY` | Borough as city, no ZIP | Strong or middle |
+| 22 | `26-05 24th Avenue, Astoria NY 11102` | Astoria neighbourhood | Strong |
+| 23 | `1611 N Cahuenga Blvd, Hollywood, CA 90028` | Direction before street, postal city | Strong |
+| 24 | `1611 Cahuenga Boulevard North, Los Angeles CA` | Direction after, no ZIP | Strong or middle |
+| 25 | `13755 Victory Blvd, Van Nuys, CA 91401` | Postal city Van Nuys | Strong |
+| 26 | `2300 W Armitage Ave, Chicago, IL 60614` | Direction before name | Strong |
+| 27 | `2300 West Armitage Avenue Chicago Illinois` | No ZIP | Strong or middle |
+| 28 | `1730 Eglintno Ave E, North York ON M4A 2X9` | Typo | Middle → review |
+| 29 | `99999 Imaginary Lane, Toronto, ON M5C 2G5` | Fake street | Low → verification → not found → unresolved |
+| 30 | `Attn: Accounts, 5000 No Such Blvd, Flushing NY 11354` | Noise + fake | Low → verification → not found → unresolved |
+| 31 | `35 Basement, 35 Casemore Rd, Scarborough ON` | Basement unit wording | Middle |
+
+---
+
+## 10. Data architecture and flows
+
+Legend: `R` = reads the table, `W` = writes the table. The same diagram is in `docs/SCHEMA.md`. A rejected review now goes to verification (D-010).
+
+```mermaid
+flowchart TB
+  subgraph SEED["Seed path: one-time script on the bot computer"]
+    NAR["StatCan NAR June 2026 zip, 1.67 GB<br/>(external download)"]
+    US["NYC AddressPoint, LA County CAMS,<br/>Cook County address points<br/>(external APIs)"]
+    SAMP["Sample and standardize<br/>chosen FSAs and ZIPs<br/>(one-time script)"]
+    ALIAS["Curated alias and<br/>abbreviation lists (repo files)"]
+    NAR --> SAMP
+    US --> SAMP
+  end
+
+  subgraph NEON["Neon Postgres"]
+    MA[("master_address")]
+    CA[("city_alias")]
+    AB[("abbreviation")]
+    SA[("source_address")]
+    MC[("match_candidate")]
+    RQ[("review_queue")]
+    DB[("dirty_batch")]
+    DR[("dirty_record")]
+    ER[("evaluation_run")]
+    ERES[("evaluation_result")]
+  end
+
+  SAMP -- "W" --> MA
+  ALIAS -- "W" --> CA
+  ALIAS -- "W" --> AB
+
+  subgraph GEN["Dirty-data generator: one-time script on the bot computer"]
+    DG["Apply seeded mutations<br/>(script)"]
+  end
+  MA -- "R clean masters" --> DG
+  DG -- "W" --> DB
+  DG -- "W dirty text + ground truth" --> DR
+
+  subgraph ONLINE["Online match path: Vercel Function (Next.js API route)"]
+    UI["Match tester, batch CSV upload,<br/>or POST /api/match"]
+    NP["Normalize and tokenize<br/>(reads abbreviation)"]
+    BL["Candidate blocking, 3 layers<br/>(reads city_alias)"]
+    SC["Weighted component score"]
+    BD{"Band decision"}
+  end
+  UI --> NP --> BL --> SC --> BD
+  AB -. "R" .-> NP
+  CA -. "R" .-> BL
+  MA -. "R candidates" .-> BL
+  UI -- "W raw input" --> SA
+  SC -- "W top candidates" --> MC
+  BD -- "strong: W link" --> SA
+  BD -- "middle: W" --> RQ
+  BD -- "low" --> VER
+
+  VER["Geoapify Geocoding API (v0.1)<br/>(external API)"]
+  VER -- "standardized address: W new master" --> MA
+  VER -- "W link and verification result" --> SA
+
+  subgraph REVIEW["Review: Vercel Function"]
+    RA["Approve or reject"]
+  end
+  RQ -- "R pending" --> RA
+  RA -- "approve: W link; reject: W status" --> RQ
+  RA -- "approve: W master_id" --> SA
+  RA -- "reject: send to verification" --> VER
+
+  subgraph EVAL["Evaluation: one-time script on the bot computer"]
+    EV["Compare results to ground truth<br/>(script)"]
+  end
+  DR -- "R dirty text" --> EV
+  EV -- "calls match path" --> UI
+  DR -- "R ground truth" --> EV
+  SA -- "R decision, master_id" --> EV
+  EV -- "W" --> ER
+  EV -- "W" --> ERES
+```
+
+---
+
+## 11. Verification provider
+
+| Provider | Role | Free tier | Notes |
+|---|---|---|---|
+| **Geoapify Geocoding** | **v0.1 default (`VERIFICATION_PROVIDER=geoapify`)** (D-014) | 3,000 credits/day, 1 credit per request ([pricing](https://www.geoapify.com/pricing/)) | Geocoder, not a postal validator. Returns `rank.confidence`, `rank.confidence_city_level`, `rank.confidence_street_level`, `rank.confidence_building_level` and `rank.match_type`. Attribution required on the free plan |
+| Google Address Validation | Documented future option only, not built in v0.1 (D-015) | 5,000 requests/month, then $17.00 per 1,000 ([pricing](https://developers.google.com/maps/billing-and-pricing/pricing)) | Needs billing on a Google Cloud project ([billing](https://developers.google.com/maps/documentation/address-validation/usage-and-billing)) |
+
+Geoapify `rank.match_type` values: `full_match`, `inner_part`, `match_by_building`, `match_by_street`, `match_by_postcode`, `match_by_city_or_disrict`, `match_by_country_or_state`. `rank.confidence_building_level` is 0 to 1 and "evaluates if the building position is correct" ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)).
+
+Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) are not part of v0.1. Geocodio returns only the FSA for Canadian addresses unless the input had a full postal code.
+
+---
+
+## 12. Environment variables (names only)
+
+| Name | Set by | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Neon Marketplace integration (pooled) | App queries |
+| `DATABASE_URL_UNPOOLED` | Neon Marketplace integration (direct) | Migrations and seed `COPY` ([Neon Vercel integration](https://neon.com/docs/guides/vercel-managed-integration)) |
+| `GEOAPIFY_API_KEY` | Josh, pasted into Vercel | Geoapify Geocoding API (v0.1 provider) |
+| `VERIFICATION_PROVIDER` | Agent (config) | `geoapify` (default) |
+| `VERIFICATION_DAILY_BUDGET` | Agent (config) | Proposed 300 calls/day (VER-005) |
+| `APP_PASSWORD` | Josh | Shared password for the UI (D-011) |
+
+**Josh does himself:**
+1. Create the Neon integration from the Vercel Marketplace on the new Vercel project (injects the two database URLs).
+2. Create a free Geoapify account and API key, and paste the key into the Vercel project as `GEOAPIFY_API_KEY`.
+3. Choose and paste `APP_PASSWORD`.
+4. Merge each PR.
+
+**Agents do everything else:** create the repo and Vercel project, write code and migrations, run the seed, generator and evaluation scripts from the bot computer, and open PRs.
+
+---
+
+## 13. Decisions
+
+Full log: `docs/decisions.md`. Josh's December 10, 2026 decisions:
+
+| ID | Decision |
+|---|---|
+| D-005 | Seed a subset of each city, not whole cities |
+| D-006 | The 13 postal areas are approved |
+| D-010 | A rejected review goes to verification, not straight to a new master |
+| D-011 | One shared password for app access |
+| D-012 | Generated dirty test data with ground truth and evaluation |
+| D-013 | This is v0.1, and changes are expected |
+| D-014 | Geoapify is the v0.1 verification provider |
+
+## 14. Open questions for Josh
+
+1. Confirm the US source choice (D-007: NYC, LA County and Cook County datasets instead of NAD). It is Chief of Staff's recommendation and Josh has not confirmed it.
+2. Confirm the proposed daily verification budget of 300 calls (VER-005) and the building-level field mapping in VER-002.
+3. Confirm the repo layout: one `docs/SPEC.md` instead of the desk's `docs/spec/README.md` plus area files.

@@ -1,0 +1,20 @@
+alias_name,canonical_city,province_state,country,alias_kind,notes
+TORONTO,TORONTO,ON,CA,canonical,City group
+NORTH YORK,TORONTO,ON,CA,former_municipality,Former municipality of Metropolitan Toronto
+SCARBOROUGH,TORONTO,ON,CA,former_municipality,Former municipality of Metropolitan Toronto
+ETOBICOKE,TORONTO,ON,CA,former_municipality,Former municipality of Metropolitan Toronto
+YORK,TORONTO,ON,CA,former_municipality,Former municipality of Metropolitan Toronto
+EAST YORK,TORONTO,ON,CA,former_municipality,Former municipality of Metropolitan Toronto
+RICHMOND HILL,RICHMOND HILL,ON,CA,canonical,City group
+OAK RIDGES,RICHMOND HILL,ON,CA,community,"Unincorporated community in Richmond Hill, FSA L4E"
+MONTREAL,MONTRÉAL,QC,CA,canonical,Unaccented form of the Montreal city group
+WESTMOUNT,MONTRÉAL,QC,CA,former_municipality,Former city and enclave on the island of Montreal
+VANCOUVER,VANCOUVER,BC,CA,canonical,City group
+NEW YORK CITY,NEW YORK CITY,NY,US,canonical,City group
+FLUSHING,NEW YORK CITY,NY,US,neighbourhood,"Queens neighbourhood, ZIP 11354"
+ASTORIA,NEW YORK CITY,NY,US,neighbourhood,"Queens neighbourhood, ZIP 11102"
+QUEENS,NEW YORK CITY,NY,US,borough,Borough of New York City
+LOS ANGELES,LOS ANGELES,CA,US,canonical,City group
+HOLLYWOOD,LOS ANGELES,CA,US,postal_city,"Postal city, ZIP 90028"
+VAN NUYS,LOS ANGELES,CA,US,postal_city,"Postal city, ZIP 91401"
+CHICAGO,CHICAGO,IL,US,canonical,City group
