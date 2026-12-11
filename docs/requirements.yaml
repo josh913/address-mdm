@@ -41,6 +41,27 @@ requirements:
   tests: 
     - tests/app-004-spec-sync.test.ts
   decision: D-016
+- id: APP-005
+  title: Health endpoint access and safety
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.4
+  status: live
+  priority: normal
+  tests:
+    - tests/app-005-health-access.test.ts
+  decision: D-021
+- id: APP-006
+  title: Health checks and status rollup
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.4
+  status: live
+  priority: normal
+  tests:
+    - tests/app-006-health-checks.test.ts
+    - tests/app-005-health-access.test.ts
+  decision: D-021
 - id: DATA-001
   title: Schema as in docs/SCHEMA.md
   area: DATA
@@ -340,7 +361,7 @@ requirements:
   title: Seeded dirty-data generator
   area: EVAL
   owner: Chief of Staff
-  since_version: v0.1.3
+  since_version: v0.1.5
   status: planned
   priority: normal
   tests: []
@@ -349,7 +370,7 @@ requirements:
   title: Ground truth
   area: EVAL
   owner: Chief of Staff
-  since_version: v0.1.3
+  since_version: v0.1.5
   status: planned
   priority: normal
   tests: []
@@ -358,7 +379,7 @@ requirements:
   title: Evaluation metrics
   area: EVAL
   owner: Chief of Staff
-  since_version: v0.1.3
+  since_version: v0.1.5
   status: planned
   priority: normal
   tests: []
@@ -367,7 +388,7 @@ requirements:
   title: Threshold grid
   area: EVAL
   owner: Chief of Staff
-  since_version: v0.1.3
+  since_version: v0.1.5
   status: planned
   priority: low
   tests: []

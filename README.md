@@ -1,6 +1,6 @@
 # Address MDM
 
-A master address register for 13 approved postal areas in Canada and the United States. Version 0.1.3 accepts a Geoapify `inner_part` result as building level when the house number matches, and can re-check stored not-found responses without a new Geoapify call. Version 0.1.2 added the review queue, Geoapify verification, batch CSV upload, and a stats page. Dirty-data evaluation remains planned.
+A master address register for 13 approved postal areas in Canada and the United States. Version 0.1.4 adds a protected `GET /api/health` check for the database, master count, Geoapify key, and today's verification budget. Version 0.1.3 accepts a Geoapify `inner_part` result as building level when the house number matches, and can re-check stored not-found responses without a new Geoapify call. Version 0.1.2 added the review queue, Geoapify verification, batch CSV upload, and a stats page. Dirty-data evaluation is planned for v0.1.5.
 
 ## Requirements
 
@@ -48,6 +48,8 @@ Open the site, enter `APP_PASSWORD`, and search the master list or open Match to
 
 Verification stays stubbed unless `VERIFICATION_MODE=live` and `GEOAPIFY_API_KEY` are both set. A live check creates a master only when Geoapify confirms the building. The daily cap defaults to 2,000 calls. Past that cap, the address is marked "verification skipped (budget)" and waits in the review queue.
 
+`GET /api/health` answers whether that setup is working. Send the session cookie, or `Authorization: Bearer` with `APP_PASSWORD`. The JSON reports the database, the master count, whether the Geoapify key is set (never the key itself), today's budget, the verification mode, and the app version. It does not call Geoapify.
+
 Other checks:
 
 ```bash
@@ -87,7 +89,7 @@ Names only. Values stay out of the repo, the logs, and the pages.
 4. For live verification, create a free Geoapify key and set `GEOAPIFY_API_KEY`, then set `VERIFICATION_MODE=live`. Leave the mode unset to stay on the stub.
 5. Merge each pull request.
 
-v0.1.3 does not add a database migration. `npm run migrate` still applies `db/migrations/001_schema.sql` only.
+v0.1.4 does not add a database migration. `npm run migrate` still applies `db/migrations/001_schema.sql` only.
 
 The seed is not part of the Vercel deploy. After Neon is connected, run `npm run migrate` and `npm run seed` from a machine that has `DATABASE_URL_UNPOOLED`.
 

@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.3 is live (December 11, 2026). v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Evaluation (EVAL-001 to EVAL-004) remains planned. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.4 is live (December 11, 2026). v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Evaluation (EVAL-001 to EVAL-004) is planned for v0.1.5. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -67,7 +67,7 @@ Same rule as the desk's `AGENTS.md`:
 
 ## 2. Release plan (v0.1)
 
-Four releases, one PR each, mapped to the four build milestones. Chief of Staff owns the order and dates; no dates are set yet.
+Each release is one PR. Chief of Staff owns the order. v0.1.0 through v0.1.4 are live. Evaluation is planned for v0.1.5.
 
 | Release | PR | Scope | Requirement IDs |
 |---|---|---|---|
@@ -75,8 +75,10 @@ Four releases, one PR each, mapped to the four build milestones. Chief of Staff 
 | v0.1.1 | 2 | Matching pipeline and tester | PIPE-001 to PIPE-009, UI-001 |
 | v0.1.2 | 3 | Review, Geoapify verification, batch, stats | DATA-002, REV-001, REV-002, VER-001 to VER-006, UI-003 to UI-005 |
 | v0.1.3 | 4 | Accept Geoapify `inner_part` at building level when the house number matches, and re-assess stored not-found responses | VER-002, VER-003, VER-005 |
+| v0.1.4 | 5 | Protected health-check endpoint `GET /api/health` | APP-005, APP-006 |
+| v0.1.5 (planned) | — | Dirty-data generator and evaluation | EVAL-001 to EVAL-004 |
 
-Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3 and remains planned. v0.1.3 shipped the building-level correction instead (D-020).
+Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3. v0.1.3 shipped the building-level correction instead (D-020), and v0.1.4 shipped the health endpoint (D-021), so evaluation moved to v0.1.5.
 
 ---
 
@@ -114,6 +116,44 @@ A rejected review item follows the same verification path as a low-score input (
 - Owner: Chief of Staff · Since: v0.1.0 · Status: live · Priority: normal · Decision: D-016
 - Requirement: Every PR updates this spec, `docs/requirements.yaml`, `docs/decisions.md` (if a decision changed) and `CHANGELOG.md` in the same PR, and cites its requirement IDs (see §1.5).
 - Acceptance: Given a PR that changes behaviour, when it is opened, then the diff includes the spec and `CHANGELOG.md` entries for the IDs it cites. Given a PR without them, then it is not ready for Josh to merge.
+
+### APP-005 · Health endpoint access and safety
+- Owner: Chief of Staff · Since: v0.1.4 · Status: live · Priority: normal · Decision: D-021
+- Requirement: `GET /api/health` sits behind the app login (APP-002). The signed session cookie is accepted. For scripts, `Authorization: Bearer <APP_PASSWORD>` is also accepted, compared in constant time, so no new secret or env var is needed. A request with neither gets 401 JSON (`{"error":"Unauthorized"}`), the same as the other API routes. It works on preview and production. The response never contains `APP_PASSWORD`, `GEOAPIFY_API_KEY`, any `DATABASE_URL*` value, a connection string or a header or env dump; it says only whether the Geoapify key is configured. Database error text is reduced to the error name or code (for example `ECONNREFUSED`), never the full message, which can carry host or credential details. The route is read-only: it never inserts or updates rows, never calls `/api/match`, review or batch, and by default never calls Geoapify. Every response sends `Cache-Control: private, no-store`.
+- Acceptance: Given no session and no bearer, when `/api/health` is requested, then 401 JSON and the database is not queried. Given the session cookie or the bearer, then the health JSON is returned. Given any response, then it contains none of the configured secret values.
+
+### APP-006 · Health checks: database, masters, Geoapify key, budget, mode, version
+- Owner: Chief of Staff · Since: v0.1.4 · Status: live · Priority: normal · Decision: D-021
+- Requirement: Each authorized call reports:
+  1. **Database**: Neon reachable, proven by a trivial query (`SELECT 1`) with its latency in ms. A failure or timeout is a **fail**.
+  2. **Masters count**: `SELECT count(*) FROM master_address`. Zero masters is a **degraded** result (the seed is missing), not ok.
+  3. **Geoapify key configured**: true or false, from whether `GEOAPIFY_API_KEY` is set and non-empty. Never the value.
+  4. **Today's call budget**: used, left and the limit, using the same count and limit rules as VER-005 (calls per UTC day, `VERIFICATION_DAILY_BUDGET`, default 2,000). The check reads the count from the database and **does not spend a Geoapify call**. Budget used up is **degraded**.
+  5. **Verification mode**: the effective mode, `stub` or `live` (PIPE-008: `live` only when `VERIFICATION_MODE=live` and the key is set). If live is intended but the key is missing, the result is **degraded**.
+  6. **App version and deployment**: `APP_VERSION` from `src/lib/version.ts`, deployment id (`VERCEL_DEPLOYMENT_ID`, or null) and `VERCEL_ENV`.
+  Timeouts: 5 seconds for the database checks and 8 seconds for the whole call. A timeout is a fail, never ok.
+  Overall `status` is `fail` if the database check fails or times out; otherwise `degraded` if masters are zero, the budget is used up, or live mode is set without a key; otherwise `ok`. HTTP status is 200 for `ok` and `degraded`, and 503 for `fail`. The rollup is a pure function for unit tests.
+  **No `?deep=1` option in v0.1.4.** A live Geoapify validation call would spend a credit from the daily budget and add a counted call, and it only proves the key works at that moment. The key-configured flag plus the stored results of real lookups are enough for a learning app. It can be added later if a revoked key ever goes unnoticed.
+- Acceptance: Given a reachable Neon database with seeded masters, a configured key and budget left, when `/api/health` is called with the session, then status `ok`, HTTP 200, the masters count matches `SELECT count(*) FROM master_address`, and the budget used matches the stats page. Given the database is unreachable, then status `fail` and HTTP 503. Given zero masters, or the budget used up, then status `degraded` and HTTP 200. Given any call without `?deep=1` (that is, every call), then no Geoapify request is made.
+
+Response shape (example values, not a live reading):
+
+```json
+{
+  "status": "ok",
+  "checkedAt": "2026-12-15T16:00:00.000Z",
+  "app": { "version": "v0.1.4", "deploymentId": "dpl_xxxxxxxxxxxxxxxxxxxxxxxx", "environment": "production" },
+  "checks": {
+    "database": { "status": "ok", "latencyMs": 23, "reason": null },
+    "masters": { "status": "ok", "count": 87476 },
+    "geoapify": { "keyConfigured": true, "mode": "live" },
+    "budget": { "status": "ok", "dayUtc": "2026-12-15", "used": 1, "left": 1999, "limit": 2000 }
+  },
+  "problems": []
+}
+```
+
+`problems` lists short reasons, for example `Database unreachable: ECONNREFUSED`, `No masters: seed missing`, `Daily verification budget used up`.
 
 ### 4.2 Data (DATA)
 
@@ -282,22 +322,22 @@ A rejected review item follows the same verification path as a low-score input (
 ### 4.8 Evaluation (EVAL)
 
 ### EVAL-001 · Seeded dirty-data generator
-- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
 - Requirement: `scripts/generate_dirty.ts --seed 20261210 --volume 1000 --batch-name dirty_v1` reads clean masters, applies the mutation mix in §7 and writes `dirty_batch` and `dirty_record`. Volume 500 to 2,000.
 - Acceptance: Given the same seed and the same masters, when the generator runs twice, then the output files are byte-identical.
 
 ### EVAL-002 · Ground truth
-- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
 - Requirement: Output `dirty_sources.csv` and `dirty_ground_truth.csv` (§7). Each dirty record stores its expected master (`expected_master_id`, NULL for fake) and expected outcome.
 - Acceptance: Given a fake record, when its ground truth is read, then `expected_master_id` is NULL and `is_fake` is true.
 
 ### EVAL-003 · Evaluation metrics
-- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: normal · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
 - Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode, writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8).
 - Acceptance: Given a completed evaluation, when the report is produced, then it has a row per band and a row per mutation type.
 
 ### EVAL-004 · Threshold grid
-- Owner: Chief of Staff · Since: v0.1.3 · Status: planned · Priority: low · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: low · Decision: D-012
 - Requirement: Grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80 in steps of 0.01, with a recommended pair (strong-band precision ≥ 0.98 and the highest strong-band recall; the 0.98 target is a proposal).
 - Acceptance: Given the evaluation report, when opened, then it shows the grid and the recommended pair.
 
@@ -640,6 +680,7 @@ Full log: `docs/decisions.md`. Josh's December 10 and 11, 2026 decisions:
 | D-013 | This is v0.1, and changes are expected |
 | D-014 | Geoapify is the v0.1 verification provider |
 | D-020 | `inner_part` counts as building level when the house number matches and building confidence is at least 0.9 |
+| D-021 | Protected `GET /api/health` proves Neon, masters, the Geoapify key, today's budget, mode, and version. No Geoapify call and no `?deep=1` in v0.1.4 |
 
 ## 14. Open questions for Josh
 

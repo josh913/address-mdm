@@ -2,6 +2,29 @@
 
 One section per version, newest first. Dates are the merge time in ET from the repo host. Every PR adds its entry and cites the requirement IDs it adds, changes or retires (same rule as the Research Desk CHANGELOG).
 
+## Planned: v0.1.5 evaluation (EVAL-001 to EVAL-004)
+
+Decisions D-012, D-013. Not shipped in v0.1.4. Moved off the original v0.1.3 slot after the building-level correction (D-020) and the health endpoint (D-021).
+
+- Seeded, repeatable dirty-data generator, 500 to 2,000 records, 12 mutation types (EVAL-001).
+- Ground-truth CSV and `dirty_record` rows (EVAL-002).
+- Evaluation script: precision and recall per band and per mutation type, threshold grid (EVAL-003, EVAL-004).
+
+## v0.1.4 (protected health endpoint)
+
+December 11, 2026 (ET).
+
+Adds: APP-005, APP-006.
+
+Decision D-021. No schema change. No new environment variable. No new migration.
+
+- `GET /api/health` sits behind the shared-password session. Scripts can send `Authorization: Bearer` with the same `APP_PASSWORD`, compared in constant time. A request with neither gets 401 JSON and does not query the database (APP-005).
+- An authorized call reports Neon (`SELECT 1` and latency), the `master_address` count, whether the Geoapify key is set, today's verification budget from the VER-005 count, the effective verification mode, and `APP_VERSION`. It does not call Geoapify, and there is no `?deep=1` probe (APP-006).
+- Overall status is `ok`, `degraded` (no masters, budget used up, or live mode without a key), or `fail` (database error or timeout). HTTP 200 for ok and degraded, 503 for fail. Responses send `Cache-Control: private, no-store` and never include secret values. Database errors are reduced to a name or code.
+- Database checks time out at 5 seconds. The whole call times out at 8 seconds.
+- After each deploy, call `/api/health` and check that `app.version` matches the release and the database check is ok.
+- Footer and package version are v0.1.4 (APP-003).
+
 ## v0.1.3 (inner_part at building level)
 
 December 11, 2026 (ET).
@@ -15,14 +38,6 @@ Decision D-020. No schema change. No new environment variable. No new migration.
 - A master created from `inner_part` is standardized from housenumber, street, city, state, postcode, and country. The amenity name (`One Yonge Street`) is not the address line. The full Geoapify body is stored in `verification_response`, with `match_type` recorded on that JSON (VER-003).
 - The stats page can re-check not-found rows that already have a stored response. That path makes no Geoapify call and does not change `decided_at`, so it does not count against the daily budget (VER-005). The existing `1 Yonge St` row can be resolved this way after deploy.
 - Footer and package version are v0.1.3 (APP-003).
-
-## Planned: evaluation (EVAL-001 to EVAL-004)
-
-Decisions D-012, D-013. Not shipped in v0.1.3.
-
-- Seeded, repeatable dirty-data generator, 500 to 2,000 records, 12 mutation types (EVAL-001).
-- Ground-truth CSV and `dirty_record` rows (EVAL-002).
-- Evaluation script: precision and recall per band and per mutation type, threshold grid (EVAL-003, EVAL-004).
 
 ## v0.1.2 (review, verification, batch, stats)
 

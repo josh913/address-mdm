@@ -50,6 +50,24 @@ export async function passwordMatches(input: string, expected: string): Promise<
   return constantTimeEqual(left, right);
 }
 
+/** Token after `Bearer`, or null when the header is not a bearer credential. */
+export function bearerToken(authorization: string | null): string | null {
+  if (!authorization) return null;
+  const match = /^Bearer\s+(\S.*?)\s*$/i.exec(authorization);
+  const token = match?.[1];
+  return token ? token : null;
+}
+
+/**
+ * Compares an Authorization bearer to APP_PASSWORD with passwordMatches,
+ * so the check is constant time. A missing or malformed header does not match.
+ */
+export async function bearerMatches(authorization: string | null, secret: string): Promise<boolean> {
+  const token = bearerToken(authorization);
+  if (!token || !secret) return false;
+  return passwordMatches(token, secret);
+}
+
 export async function signSession(secret: string, now = Date.now()): Promise<string> {
   const payload: SessionPayload = { v: 1, exp: now + SESSION_MAX_AGE_SECONDS * 1000 };
   const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));

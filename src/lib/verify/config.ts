@@ -33,12 +33,30 @@ export function streetSimilarityThreshold(raw = process.env.VERIFICATION_STREET_
   return value;
 }
 
+function trimmedKey(raw = process.env.GEOAPIFY_API_KEY): string {
+  return raw?.trim() ?? '';
+}
+
+function requestsLive(raw = process.env.VERIFICATION_MODE): boolean {
+  return raw?.trim().toLowerCase() === 'live';
+}
+
+/**
+ * PIPE-008 stays on the stub path when live is requested but the Geoapify key is missing.
+ * The health check treats that as degraded (APP-006).
+ */
+export function liveModeMissingKey(
+  mode = process.env.VERIFICATION_MODE,
+  apiKey = process.env.GEOAPIFY_API_KEY,
+): boolean {
+  return requestsLive(mode) && trimmedKey(apiKey).length === 0;
+}
+
 export function verificationSettings(): VerificationSettings {
-  const apiKey = process.env.GEOAPIFY_API_KEY?.trim() ?? '';
-  const requested = process.env.VERIFICATION_MODE?.trim().toLowerCase();
+  const apiKey = trimmedKey();
   const provider = process.env.VERIFICATION_PROVIDER?.trim().toLowerCase() || 'geoapify';
   return {
-    mode: requested === 'live' && apiKey ? 'live' : 'stub',
+    mode: requestsLive() && apiKey ? 'live' : 'stub',
     provider,
     dailyBudget: verificationDailyBudget(),
     streetThreshold: streetSimilarityThreshold(),
