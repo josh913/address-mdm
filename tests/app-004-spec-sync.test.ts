@@ -58,8 +58,8 @@ describe('APP-004 same-PR spec and changelog update', () => {
   const changelog = readFileSync('CHANGELOG.md', 'utf8');
 
   it('marks this release live, lists a test file for each requirement, and leaves later work planned', () => {
-    expect(APP_VERSION).toBe('v0.1.2');
-    expect(spec).toContain('v0.1.2 is live');
+    expect(APP_VERSION).toBe('v0.1.3');
+    expect(spec).toContain('v0.1.3 is live');
     expect(changelog).toContain('## v0.1.1');
     expect(changelog).toContain('## v0.1.0');
     for (const [version, ids] of Object.entries(LIVE)) {

@@ -1,4 +1,5 @@
 import { GeoapifyCredit } from '@/components/attribution';
+import { ReassessButton } from '@/components/reassess-button';
 import { SOURCE_CREDITS, type StatsSnapshot } from '@/lib/stats';
 
 export function StatsPanel({ stats }: { stats: StatsSnapshot }) {
@@ -13,6 +14,15 @@ export function StatsPanel({ stats }: { stats: StatsSnapshot }) {
         </p>
         <p className="note">Geoapify calls today against the daily budget. The count resets at midnight UTC.</p>
         <GeoapifyCredit />
+      </section>
+
+      <section className="review-card" data-reassess="">
+        <h2>Re-check stored results</h2>
+        <p className="note">
+          Applies the current building-level rules to not-found rows that already have a Geoapify response. This does
+          not call Geoapify and does not count against today&apos;s budget.
+        </p>
+        <ReassessButton />
       </section>
 
       <section className="review-card">

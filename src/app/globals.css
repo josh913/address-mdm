@@ -421,6 +421,17 @@ textarea:focus { outline: 2px solid var(--copper); outline-offset: 2px; }
   font-weight: 560;
 }
 
+.reassess { display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
+
+.reassess-button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  background: var(--pine);
+  color: #f6f1e7;
+  padding: 0.72rem 1rem;
+}
+
 button:disabled { opacity: 0.6; cursor: wait; }
 
 @media (max-width: 860px) {

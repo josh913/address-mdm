@@ -7,6 +7,12 @@ import type { Lexicon } from '@/lib/match/lexicon';
 import { LINK_NAME_SIMILARITY } from '@/lib/verify/attribution';
 import type { LinkedMaster, ProviderFeature, StandardAddress } from '@/lib/verify/types';
 
+/**
+ * Components come from the provider's building fields: housenumber, street,
+ * city, state, postcode, and country. The amenity name, formatted line, and
+ * address_line1 are not read, so a place name such as "One Yonge Street"
+ * does not become the address line (D-020).
+ */
 export function standardizeFeature(feature: ProviderFeature, lexicon: Lexicon): StandardAddress | null {
   const country = feature.countryCode?.toLowerCase() === 'us' ? 'US' : feature.countryCode?.toLowerCase() === 'ca' ? 'CA' : null;
   if (!country || !feature.housenumber || !feature.street) return null;
