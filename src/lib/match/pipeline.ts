@@ -9,13 +9,22 @@ import {
   type InputChannel,
   type MatchCandidateView,
   type MatchDecision,
+  type MatchMethod,
   type MatchResponse,
+  type VerificationStatus,
 } from '@/lib/match/types';
+import { insertPendingReview } from '@/lib/review';
+import { verifyParsed } from '@/lib/verify/run';
+import { verificationSettings } from '@/lib/verify/config';
 
 const CHANNELS = new Set<InputChannel>(['ui', 'api', 'batch_csv', 'evaluation']);
 const TOP_N = 5;
 
-export async function matchAddress(rawInput: string, channel: InputChannel = 'api'): Promise<MatchResponse> {
+export async function matchAddress(
+  rawInput: string,
+  channel: InputChannel = 'api',
+  options?: { batchRef?: string | null },
+): Promise<MatchResponse> {
   const raw = rawInput.trim();
   if (!raw) throw new MatchInputError('Enter an address');
   if (raw.length > 500) throw new MatchInputError('Address is too long');
@@ -24,6 +33,7 @@ export async function matchAddress(rawInput: string, channel: InputChannel = 'ap
   const lexicon = await loadLexicon();
   const parsed = tokenize(raw, lexicon);
   const config = matchConfig();
+  const settings = verificationSettings();
   const client = await getPool().connect();
   let started = false;
   try {
@@ -34,28 +44,62 @@ export async function matchAddress(rawInput: string, channel: InputChannel = 'ap
     const siblings = top && !parsed.unit ? await distinctUnits(client, top) : 1;
     const { band, guard } = decideBand(parsed.unit, top, siblings);
     const score = top ? top.total_score : null;
-    const linked = band === 'strong' && top ? top : null;
-    const decision: MatchDecision = band === 'strong' ? 'linked' : band === 'middle' ? 'in_review' : 'unresolved';
-    const verificationStatus = band === 'low' ? 'stub' : 'not_called';
     const candidates = blocked.candidates.slice(0, TOP_N).map((candidate, index) => ({
       ...candidate,
       rank: index + 1,
     }));
 
+    let decision: MatchDecision = band === 'strong' ? 'linked' : band === 'middle' ? 'in_review' : 'unresolved';
+    let verificationStatus: VerificationStatus = band === 'low' ? 'stub' : 'not_called';
+    let matchMethod: MatchMethod | null = band === 'strong' && top ? 'auto_strong' : null;
+    let masterId: string | null = band === 'strong' && top ? top.master_id : null;
+    let linkedMaster = band === 'strong' && top
+      ? { master_id: top.master_id, full_address: top.full_address, unit: top.unit }
+      : null;
+    let verificationProvider: string | null = null;
+    let verificationResponse: unknown = null;
+    let verificationNote: string | null = null;
+    let openReview = band === 'middle';
+
+    if (band === 'low') {
+      const settlement = await verifyParsed(client, { raw, parsed, lexicon, budgetOpensReview: true });
+      decision = settlement.decision;
+      verificationStatus = settlement.verificationStatus;
+      matchMethod = settlement.matchMethod;
+      masterId = settlement.masterId;
+      linkedMaster = settlement.linkedMaster;
+      verificationProvider = settlement.provider;
+      verificationResponse = settlement.response;
+      verificationNote = settlement.note;
+      openReview = settlement.openReview;
+    }
+
     const source = await insertSource(client, {
       raw,
       channel,
+      batchRef: options?.batchRef ?? null,
       parsed,
       score,
       band,
       layer: blocked.layer,
       decision,
-      masterId: linked?.master_id ?? null,
-      matchMethod: linked ? 'auto_strong' : null,
+      masterId,
+      matchMethod,
       verificationStatus,
+      verificationProvider,
+      verificationResponse,
+      verificationNote,
       guard,
+      verificationMode: settings.mode,
     });
     await insertCandidates(client, source.source_id, candidates);
+    if (openReview) {
+      await insertPendingReview(client, {
+        sourceId: source.source_id,
+        suggestedMasterId: top?.master_id ?? null,
+        score,
+      });
+    }
     await client.query('COMMIT');
 
     return {
@@ -79,12 +123,11 @@ export async function matchAddress(rawInput: string, channel: InputChannel = 'ap
       score,
       band,
       decision,
-      match_method: linked ? 'auto_strong' : null,
-      master_id: linked?.master_id ?? null,
-      linked_master: linked
-        ? { master_id: linked.master_id, full_address: linked.full_address, unit: linked.unit }
-        : null,
+      match_method: matchMethod,
+      master_id: masterId,
+      linked_master: linkedMaster,
       verification_status: verificationStatus,
+      verification_note: verificationNote,
       guard,
       candidates,
     };
@@ -101,41 +144,48 @@ async function insertSource(
   input: {
     raw: string;
     channel: InputChannel;
+    batchRef: string | null;
     parsed: ReturnType<typeof tokenize>;
     score: number | null;
     band: MatchResponse['band'];
     layer: MatchResponse['blocking_layer'];
     decision: MatchDecision;
     masterId: string | null;
-    matchMethod: 'auto_strong' | null;
-    verificationStatus: 'not_called' | 'stub';
+    matchMethod: MatchMethod | null;
+    verificationStatus: VerificationStatus;
+    verificationProvider: string | null;
+    verificationResponse: unknown;
+    verificationNote: string | null;
     guard: MatchResponse['guard'];
+    verificationMode: 'stub' | 'live';
   },
 ): Promise<{ source_id: string }> {
   const notes = {
     noise: input.parsed.noise,
     city_input: input.parsed.city_input,
     guard: input.guard,
-    verification_mode: 'stub' as const,
+    verification_mode: input.verificationMode,
+    verification_note: input.verificationNote,
   };
   const result = await client.query<{ source_id: string }>(
     `INSERT INTO source_address (
-       raw_input, input_channel, normalized_text,
+       raw_input, input_channel, batch_ref, normalized_text,
        p_unit, p_street_number, p_street_number_suffix, p_street_name, p_street_type,
        p_street_direction, p_city, p_province_state, p_postal_code, p_country,
        parser_notes, master_id, score, band, blocking_layer, match_method, decision,
-       verification_status, decided_at
+       verification_provider, verification_status, verification_response, decided_at
      ) VALUES (
-       $1, $2, $3,
-       $4, $5, $6, $7, $8,
-       $9, $10, $11, $12, $13,
-       $14::jsonb, $15, $16, $17, $18, $19, $20,
-       $21, CASE WHEN $20 = 'in_review' THEN NULL ELSE now() END
+       $1, $2, $3, $4,
+       $5, $6, $7, $8, $9,
+       $10, $11, $12, $13, $14,
+       $15::jsonb, $16, $17, $18, $19, $20, $21,
+       $22, $23, $24::jsonb, CASE WHEN $21 = 'in_review' THEN NULL ELSE now() END
      )
      RETURNING source_id`,
     [
       input.raw,
       input.channel,
+      input.batchRef,
       input.parsed.normalized_text,
       input.parsed.unit,
       input.parsed.street_number,
@@ -154,7 +204,9 @@ async function insertSource(
       input.layer,
       input.matchMethod,
       input.decision,
+      input.verificationProvider,
       input.verificationStatus,
+      input.verificationResponse == null ? null : JSON.stringify(input.verificationResponse),
     ],
   );
   const source = result.rows[0];

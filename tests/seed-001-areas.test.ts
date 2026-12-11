@@ -22,7 +22,7 @@ describe('SEED-001 subset seed, 13 approved postal areas', () => {
   it('loads every approved area and no others', async () => {
     const areas = await query<{ postal_area: string; city: string; masters: number }>(
       `SELECT postal_area, city, count(*)::int AS masters
-       FROM master_address GROUP BY postal_area, city ORDER BY postal_area`,
+       FROM master_address WHERE origin = 'seed' GROUP BY postal_area, city ORDER BY postal_area`,
     );
     expect(areas.rows.map((row) => row.postal_area).sort()).toEqual(
       APPROVED_AREAS.map((area) => area.postalArea).sort(),
@@ -35,7 +35,7 @@ describe('SEED-001 subset seed, 13 approved postal areas', () => {
     }
     const outside = await query(
       `SELECT count(*)::int AS n FROM master_address
-       WHERE postal_area <> ALL($1::text[])`,
+       WHERE origin = 'seed' AND postal_area <> ALL($1::text[])`,
       [APPROVED_AREAS.map((area) => area.postalArea)],
     );
     expect(outside.rows[0]?.n).toBe(0);

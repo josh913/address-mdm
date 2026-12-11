@@ -31,6 +31,7 @@ const sample: MatchResponse = {
   master_id: 'master-1',
   linked_master: { master_id: 'master-1', full_address: '12261 YONGE ST, RICHMOND HILL, ON L4E 3M7', unit: null },
   verification_status: 'not_called',
+  verification_note: null,
   guard: null,
   candidates: [
     {

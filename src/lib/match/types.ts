@@ -4,7 +4,23 @@ export type BlockingLayer = 'postal' | 'fsa' | 'city_alias' | 'province_fallback
 
 export type Band = 'strong' | 'middle' | 'low';
 
-export type MatchDecision = 'linked' | 'in_review' | 'unresolved';
+export type MatchDecision = 'linked' | 'in_review' | 'unresolved' | 'new_master';
+
+export type VerificationStatus =
+  | 'not_called'
+  | 'stub'
+  | 'verified'
+  | 'partial'
+  | 'not_found'
+  | 'error'
+  | 'skipped_budget';
+
+export type MatchMethod =
+  | 'auto_strong'
+  | 'review_approved'
+  | 'verification_new'
+  | 'verification_linked'
+  | 'verification_failed';
 
 export type UnitGuard = 'unit_conflict' | 'unit_missing' | null;
 
@@ -75,10 +91,11 @@ export type MatchResponse = {
   score: number | null;
   band: Band;
   decision: MatchDecision;
-  match_method: 'auto_strong' | null;
+  match_method: MatchMethod | null;
   master_id: string | null;
   linked_master: { master_id: string; full_address: string; unit: string | null } | null;
-  verification_status: 'not_called' | 'stub';
+  verification_status: VerificationStatus;
+  verification_note: string | null;
   guard: UnitGuard;
   candidates: MatchCandidateView[];
 };

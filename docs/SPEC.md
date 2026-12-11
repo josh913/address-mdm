@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.1 is live (December 11, 2026). v0.1.0 shipped December 10, 2026. Releases v0.1.2 and v0.1.3 remain planned. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.2 is live (December 11, 2026). v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Release v0.1.3 remains planned. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -121,7 +121,7 @@ A rejected review item follows the same verification path as a low-score input (
 - Acceptance: Given an empty Neon database, when the migrations run, then all tables, the view and the indexes exist, and the DDL matches `docs/SCHEMA.md`.
 
 ### DATA-002 · No master from parsed input alone
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010
 - Requirement: No code path creates a `master_address` row directly from parsed user input. New masters come only from the seed (`origin = seed`) or from a verified Geoapify result (`origin = verification`).
 - Acceptance: Given any input, including a review item the user rejects, when it is processed, then no master is inserted unless verification confirms the address (VER-003).
 
@@ -176,8 +176,8 @@ A rejected review item follows the same verification path as a low-score input (
 
 ### PIPE-005 · Bands and unit-conflict guard
 - Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
-- Requirement: Strong ≥ 0.90 links to the master (`decision = linked`); middle 0.70 to < 0.90 is `decision = in_review`; low < 0.70 goes to verification in stub mode (PIPE-008). Starting thresholds, tuned in v0.1.3. Two guards cap a strong score at middle: both sides have a unit and they differ, or the input has no unit and the best candidate has a unit or the same street number and name has more than one unit on file. The `review_queue` row is REV-001 (v0.1.2) and is not written in this release.
-- Acceptance: Given the same building with a different unit on each side and a score that would otherwise be strong, when banded, then the band is middle and `decision = in_review`, and no `review_queue` row is inserted. Given `1730 Eglinton Ave E, Toronto, ON M4A 2X9`, when banded, then the band is middle because those masters are unit-level.
+- Requirement: Strong ≥ 0.90 links to the master (`decision = linked`); middle 0.70 to < 0.90 is `decision = in_review`; low < 0.70 goes to verification in stub mode (PIPE-008). Starting thresholds, tuned in v0.1.3. Two guards cap a strong score at middle: both sides have a unit and they differ, or the input has no unit and the best candidate has a unit or the same street number and name has more than one unit on file. A middle band writes a pending `review_queue` row (REV-001).
+- Acceptance: Given the same building with a different unit on each side and a score that would otherwise be strong, when banded, then the band is middle and `decision = in_review`, and a pending `review_queue` row is inserted. Given `1730 Eglinton Ave E, Toronto, ON M4A 2X9`, when banded, then the band is middle because those masters are unit-level.
 
 ### PIPE-006 · Crosswalk writes
 - Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
@@ -191,12 +191,12 @@ A rejected review item follows the same verification path as a low-score input (
 
 ### PIPE-008 · Verification stub mode
 - Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-012
-- Requirement: The match path has a stub mode that skips the verification call, so evaluation and tests never create masters or spend Geoapify credits.
+- Requirement: The match path has a stub mode that skips the verification call, so evaluation and tests never create masters or spend Geoapify credits. `VERIFICATION_MODE` defaults to `stub`. `live` calls Geoapify only when `GEOAPIFY_API_KEY` is set; otherwise the path stays stubbed.
 - Acceptance: Given stub mode, when a fake record lands in the low band, then no Geoapify request is made and no master is inserted.
 
 ### PIPE-009 · Hand-written test set
 - Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
-- Requirement: The 31 cases in §9 run as automated tests against the seeded database (verification stubbed for cases 29 and 30 until v0.1.2). Case 31's table says middle; the §5.3 weights score that basement master at 0.925, so the test expects a strong link.
+- Requirement: The 31 cases in §9 run as automated tests against the seeded database. Cases 29 and 30 stay on the stub path in this set so the suite does not call Geoapify; live not-found behaviour is VER-002. Case 31's table says middle; the §5.3 weights score that basement master at 0.925, so the test expects a strong link.
 - Acceptance: Given the test run, when it finishes, then each case's band and linked master are reported against its expected result.
 
 ### 4.5 UI (UI)
@@ -212,41 +212,41 @@ A rejected review item follows the same verification path as a low-score input (
 - Acceptance: Given the seeded database, when an L4E address is searched, then Richmond Hill L4E masters are listed.
 
 ### UI-003 · Review queue page
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010
 - Requirement: Pending middle-band cases with the input, suggested master and scores. Two actions: **Approve** (link to the suggested master) and **Reject** (send to verification).
 - Acceptance: Given a pending item, when the user clicks Reject, then the item leaves pending and the verification outcome is shown (verified and linked, verified and new master, or not found).
 
 ### UI-004 · Stats page
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: low · Decision: D-014
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: low · Decision: D-014
 - Requirement: Masters by city group and source, source records by band and decision, review backlog, verification calls today against the daily budget, and source and Geoapify attribution.
 - Acceptance: Given verification calls today, when the stats page opens, then it shows today's count against `VERIFICATION_DAILY_BUDGET`.
 
 ### UI-005 · Batch CSV upload
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
-- Requirement: CSV of raw addresses (one column), capped at 500 rows (Vercel request bodies are limited to 4.5 MB). Each row runs the same pipeline. Verification calls from a batch count toward the daily budget; rows over the budget are marked "verification skipped (budget)". Results downloadable with decisions.
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
+- Requirement: CSV of raw addresses (one column), capped at 500 rows (Vercel request bodies are limited to 4.5 MB). A header row named address is not counted. Each row runs the same pipeline. Verification calls from a batch count toward the daily budget; rows over the budget are marked "verification skipped (budget)" and a pending review row is opened. Results downloadable with decisions.
 - Acceptance: Given a 600-row CSV, when uploaded, then it is rejected with a message. Given a 500-row CSV, then each row shows a decision and the results CSV downloads.
 
 ### 4.6 Review (REV)
 
 ### REV-001 · Middle band to review
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-003
 - Requirement: A middle-band input creates a `review_queue` row (`status = pending`) with the top candidate as the suggestion.
 - Acceptance: Given a middle-band input, when the match returns, then a pending review row exists for it.
 
 ### REV-002 · Reject goes to verification
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010 (replaces R-01)
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010 (replaces R-01)
 - Requirement: Rejecting a review item sends the input to verification instead of creating a master from the parsed input, because inputs can be fabricated (for example "123 Mickey Mouse St"). Approve links to the suggested master.
 - Acceptance: Given a pending review item, when the user rejects it, then `review_queue.status = rejected_to_verification` and verification runs once on the input (unless the daily budget is used up). Given the user approves, then `status = approved` and the source links to the suggested master.
 
 ### 4.7 Verification (VER)
 
 ### VER-001 · Geoapify is the v0.1 provider
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
 - Requirement: The provider adapter is selected by `VERIFICATION_PROVIDER`, default `geoapify`. The adapter reads `GEOAPIFY_API_KEY` server-side only and calls the Geoapify Geocoding API (`https://api.geoapify.com/v1/geocode/search`) with structured parameters.
 - Acceptance: Given `VERIFICATION_PROVIDER` unset, when verification runs, then Geoapify is used. Given the rendered pages and browser network traffic, then the key does not appear.
 
 ### VER-002 · Building-level check
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
 - Requirement: A Geoapify result counts as **verified** only if it is at building level and its street and house number agree with the input. Anything below building-level confidence, or with a street or house-number mismatch, counts as **not found**.
   - Building level (proposed reading of Geoapify's fields): `rank.match_type` is `full_match` or `match_by_building`, and `rank.confidence_building_level` = 1. Geoapify describes `match_type` as the address level that matched and `confidence_building_level` as whether the building is correct ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)). Check against real responses in v0.1.2.
   - Mismatch: after normalization (PIPE-001), the returned `housenumber` differs from the parsed input street number, or the returned `street` has trigram similarity below a config threshold to the parsed input street name (start 0.6, to be tuned).
@@ -254,22 +254,22 @@ A rejected review item follows the same verification path as a low-score input (
 - Acceptance: Given `123 Mickey Mouse St` and a Geoapify result at street or city level, when checked, then `verification_status = not_found`. Given a result whose house number differs from the input, then `not_found`. Given a building-level result with matching house number and street, then `verified`.
 
 ### VER-003 · Result handling
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010, D-014
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010, D-014
 - Requirement: **Verified:** standardize the Geoapify result into the app's components; if it matches an existing master, link (`verification_linked`); otherwise insert a new master with `origin = verification` and `verification_provider = geoapify` (`verification_new`). **Not found, partial or error:** no master; `decision = unresolved`; shown on the stats page.
 - Acceptance: Given a verified result that matches an existing master, then no duplicate master is created and the source links to it. Given not found, then `master_id` stays NULL.
 
 ### VER-004 · One verification path
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-010
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010
 - Requirement: Low-band inputs and rejected review items go through the same verification code path and the same rules (VER-002, VER-003).
 - Acceptance: Given a rejected review for a fabricated address, when verification returns not found, then no master exists for it.
 
 ### VER-005 · Daily budget well under 3,000 requests
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014
-- Requirement: Geoapify Free allows 3,000 credits a day, 1 credit per geocoding request ([Geoapify pricing](https://www.geoapify.com/pricing/)). The app counts its Geoapify calls per UTC day (from `source_address.verification_provider` and call time) and stops calling when it reaches `VERIFICATION_DAILY_BUDGET`. Proposed default 300 (10% of the free quota). Inputs past the budget are stored as `unresolved`, marked "verification skipped (budget)". Evaluation always uses stub mode (PIPE-008).
-- Acceptance: Given the day's call count equals the budget, when another low-band input arrives, then no Geoapify request is made and the input is marked "verification skipped (budget)".
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
+- Requirement: Geoapify Free allows 3,000 credits a day, 1 credit per geocoding request ([Geoapify pricing](https://www.geoapify.com/pricing/)). The app counts its Geoapify calls per UTC day (`verification_provider = geoapify`, status verified, partial, not_found, or error, using `decided_at` as the call time) and stops calling when the count reaches `VERIFICATION_DAILY_BUDGET`. The default is 2,000. A missing value, a value that is not a whole number from 0 up, or a value of 3,000 or more falls back to 2,000 so the cap stays under the free tier. A low-band input past the budget is not sent to Geoapify. It is stored as `decision = in_review`, `verification_status = skipped_budget`, marked "verification skipped (budget)", and a pending `review_queue` row is opened. A reviewer reject past the budget does not call Geoapify either; that item stays `rejected_to_verification` and is marked the same way. Evaluation and the default `VERIFICATION_MODE` stay on the stub path (PIPE-008).
+- Acceptance: Given the day's call count equals the budget, when another low-band input arrives, then no Geoapify request is made, the input is marked "verification skipped (budget)", and a pending review row exists for it.
 
 ### VER-006 · Attribution and future providers
-- Owner: Chief of Staff · Since: v0.1.2 · Status: planned · Priority: normal · Decision: D-014, D-015
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014, D-015
 - Requirement: The UI shows the attribution Geoapify's free plan requires: "Powered by Geoapify" (linked to https://www.geoapify.com/) and "© OpenStreetMap contributors" (linked to https://www.openstreetmap.org/copyright), in the footer of every page and next to any verification result. The Google Address Validation adapter is a documented future option only and is not built in v0.1.
 - Acceptance: Given any page, when it loads, then the footer shows both credits with their links.
 
@@ -328,8 +328,8 @@ A rejected review item follows the same verification path as a low-score input (
 | Band | Score | Action |
 | --- | --- | --- |
 | Strong | ≥ 0.90 | Link to the existing master (`decision = linked`, `match_method = auto_strong`) |
-| Middle | 0.70 to < 0.90 | `decision = in_review`. The `review_queue` row is REV-001 (v0.1.2) |
-| Low | < 0.70 | Stub verification (PIPE-008): `decision = unresolved`, `verification_status = stub`. No provider call and no new master. Live Geoapify is v0.1.2 |
+| Middle | 0.70 to < 0.90 | `decision = in_review` and a pending `review_queue` row (REV-001) |
+| Low | < 0.70 | Stub mode (the default): `decision = unresolved`, `verification_status = stub`, no provider call and no new master. Live mode calls Geoapify when `GEOAPIFY_API_KEY` is set (VER-001). A verified building-level result may link or create a master (VER-003). Past the daily cap, the input goes to review and is marked "verification skipped (budget)" (VER-005) |
 
 Guard: if the unit conflicts (both sides have a unit and they differ), cap the band at middle (PIPE-005). Also cap at middle when the input omits the unit and the best candidate has a unit, or the same street number and name has more than one unit on file, so a building-level input is not auto-linked to one unit.
 
@@ -594,9 +594,10 @@ Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) 
 |---|---|---|
 | `DATABASE_URL` | Neon Marketplace integration (pooled) | App queries |
 | `DATABASE_URL_UNPOOLED` | Neon Marketplace integration (direct) | Migrations and seed `COPY` ([Neon Vercel integration](https://neon.com/docs/guides/vercel-managed-integration)) |
-| `GEOAPIFY_API_KEY` | Josh, pasted into Vercel | Geoapify Geocoding API (v0.1 provider) |
-| `VERIFICATION_PROVIDER` | Agent (config) | `geoapify` (default) |
-| `VERIFICATION_DAILY_BUDGET` | Agent (config) | Proposed 300 calls/day (VER-005) |
+| `GEOAPIFY_API_KEY` | Josh, pasted into Vercel | Geoapify Geocoding API. Read only on the server. Never logged or rendered |
+| `VERIFICATION_PROVIDER` | Config | `geoapify` when unset. Any other name is not called in v0.1 |
+| `VERIFICATION_DAILY_BUDGET` | Config | Daily Geoapify cap. Default `2000`. `3000` or more, or an invalid value, falls back to `2000` |
+| `VERIFICATION_STREET_THRESHOLD` | Optional config | Street-name similarity required for a verified result. Default `0.6` |
 | `APP_PASSWORD` | Josh | Shared password for the UI (D-011) |
 | `MATCH_STRONG_THRESHOLD` | Optional config | Strong band starts at this score. Default `0.90` |
 | `MATCH_MIDDLE_THRESHOLD` | Optional config | Middle band starts at this score. Default `0.70` |
@@ -607,11 +608,11 @@ Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) 
 | `MATCH_WEIGHT_STREET_TYPE` | Optional config | Default `0.05` |
 | `MATCH_WEIGHT_DIRECTION` | Optional config | Default `0.05` |
 | `MATCH_WEIGHT_CITY` | Optional config | Default `0.05` |
-| `VERIFICATION_MODE` | Optional config | v0.1.1 accepts only stub behavior. Default `stub`. `live` is ignored until v0.1.2 |
+| `VERIFICATION_MODE` | Optional config | Default `stub`. `live` calls Geoapify only when `GEOAPIFY_API_KEY` is set; otherwise the path stays stubbed |
 
 **Josh does himself:**
 1. Create the Neon integration from the Vercel Marketplace on the new Vercel project (injects the two database URLs).
-2. Create a free Geoapify account and API key, and paste the key into the Vercel project as `GEOAPIFY_API_KEY`.
+2. Create a free Geoapify account and API key, and paste the key into the Vercel project as `GEOAPIFY_API_KEY`. Set `VERIFICATION_MODE=live` when that key should be used. Leave the mode unset to stay on the stub.
 3. Choose and paste `APP_PASSWORD`.
 4. Merge each PR.
 
@@ -636,5 +637,5 @@ Full log: `docs/decisions.md`. Josh's December 10, 2026 decisions:
 ## 14. Open questions for Josh
 
 1. Confirm the US source choice (D-007: NYC, LA County and Cook County datasets instead of NAD). It is Chief of Staff's recommendation and Josh has not confirmed it.
-2. Confirm the proposed daily verification budget of 300 calls (VER-005) and the building-level field mapping in VER-002.
+2. The daily budget default is 2,000 (`VERIFICATION_DAILY_BUDGET`). v0.1.2 uses the proposed building-level reading in VER-002 (`full_match` or `match_by_building`, and `confidence_building_level` = 1). Check it against real Geoapify responses once the key is set.
 3. Confirm the repo layout: one `docs/SPEC.md` instead of the desk's `docs/spec/README.md` plus area files.

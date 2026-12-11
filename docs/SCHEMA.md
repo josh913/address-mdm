@@ -1,6 +1,6 @@
 # Address MDM learning app: Postgres schema and data dictionary
 
-Status: current as of v0.1.0 (December 10, 2026). Applied by `db/migrations/001_schema.sql`. Database: Neon Postgres (Vercel Marketplace), Postgres 16 or later.
+Status: current as of v0.1.2 (December 11, 2026). Applied by `db/migrations/001_schema.sql`. No schema change in v0.1.1 or v0.1.2. Database: Neon Postgres (Vercel Marketplace), Postgres 16 or later.
 Repo location: `docs/SCHEMA.md`. Companion document: `docs/SPEC.md` (master spec with numbered requirements, release plan, test set); decision log: `docs/decisions.md`. Follows the Research Desk spec conventions.
 
 ## 1. Overview

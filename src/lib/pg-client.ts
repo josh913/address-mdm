@@ -24,7 +24,9 @@ export function createClient(connectionString: string): Client {
 export function redactSecrets(message: string): string {
   return message
     .replace(/postgres(?:ql)?:\/\/\S+/gi, 'postgresql://[redacted]')
-    .replace(/APP_PASSWORD\s*[=:]\s*\S+/gi, 'APP_PASSWORD=[redacted]');
+    .replace(/APP_PASSWORD\s*[=:]\s*\S+/gi, 'APP_PASSWORD=[redacted]')
+    .replace(/GEOAPIFY_API_KEY\s*[=:]\s*\S+/gi, 'GEOAPIFY_API_KEY=[redacted]')
+    .replace(/([?&]apiKey=)[^&\s'"]+/gi, '$1[redacted]');
 }
 
 export function unpooledUrl(): string {
