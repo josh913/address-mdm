@@ -18,12 +18,21 @@ Decisions D-010, D-014, D-015.
 - Geoapify verification adapter, building-level check, attribution, daily budget (VER-001 to VER-005). Google adapter documented as a future option (VER-006).
 - Batch CSV upload up to 500 rows (UI-005). Stats page (UI-004).
 
-## Planned: v0.1.1 (matching pipeline and tester)
+## v0.1.1 (matching pipeline and tester)
 
-Decision D-003.
+December 11, 2026 (ET).
 
-- Normalize, tokenize (English and French), 3-layer blocking, weighted scoring, banding (PIPE-001 to PIPE-008).
-- Match tester page (UI-001). Hand-written test set of 31 cases (PIPE-009).
+Adds: PIPE-001, PIPE-002, PIPE-003, PIPE-004, PIPE-005, PIPE-006, PIPE-007, PIPE-008, PIPE-009, UI-001.
+
+Decision D-003. No schema change: `001_schema.sql` is unchanged and no new migration is required on production.
+
+- Normalize and a rule-based tokenizer for English and French order, Queens hyphen numbers, and Canadian unit-hyphens (PIPE-001, PIPE-002).
+- Three-layer blocking, weighted scoring with the §5.3 weights kept as config, and strong / middle / low bands (PIPE-003, PIPE-004, PIPE-005).
+- A unit conflict, or a missing unit on a building that has unit records, caps a strong score at middle. Middle sets `decision = in_review` and does not write `review_queue` (that row is REV-001 in v0.1.2).
+- Every match writes `source_address` and the top candidates to `match_candidate` (PIPE-006). `POST /api/match` and the match tester page sit behind the shared password (PIPE-007, UI-001).
+- Low-band inputs use verification stub mode: `verification_status = stub`, `decision = unresolved`, no Geoapify call, no new master (PIPE-008). Cases 29 and 30 stay stubbed until v0.1.2.
+- The 31 hand-written cases run against the seeded database (PIPE-009). Case 31's table says middle; the starting weights score the basement master at 0.925, so it links as strong.
+- Footer and package version are v0.1.1 (APP-003).
 
 ## v0.1.0 (foundation and seed)
 

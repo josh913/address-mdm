@@ -117,90 +117,100 @@ requirements:
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-001-normalize.test.ts
   decision: D-003
 - id: PIPE-002
   title: Rule-based tokenizer
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-002-tokenize.test.ts
   decision: D-003
 - id: PIPE-003
   title: Layered candidate blocking
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-003-blocking.test.ts
   decision: D-003
 - id: PIPE-004
   title: Weighted score
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-004-score.test.ts
   decision: D-003
 - id: PIPE-005
   title: Bands and unit-conflict guard
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-005-bands.test.ts
   decision: D-003
 - id: PIPE-006
   title: Crosswalk writes
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-006-crosswalk.test.ts
   decision: D-003
 - id: PIPE-007
   title: Match API
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-007-api.test.ts
   decision: D-003
 - id: PIPE-008
   title: Verification stub mode
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-008-stub.test.ts
   decision: D-012
 - id: PIPE-009
   title: Hand-written test set
   area: PIPE
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/pipe-009-cases.test.ts
   decision: D-003
 - id: UI-001
   title: Match tester page
   area: UI
   owner: Chief of Staff
   since_version: v0.1.1
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ui-001-match-tester.test.ts
   decision: D-003
 - id: UI-002
   title: Master list

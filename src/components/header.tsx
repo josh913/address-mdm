@@ -13,11 +13,17 @@ export function Header({ signedIn }: { signedIn: boolean }) {
         </span>
       </Link>
       {signedIn ? (
-        <form method="post" action="/api/auth/logout">
-          <button type="submit" className="text-button">
-            Sign out
-          </button>
-        </form>
+        <div className="header-actions">
+          <nav className="site-nav" aria-label="Primary">
+            <Link href="/">Masters</Link>
+            <Link href="/match">Match</Link>
+          </nav>
+          <form method="post" action="/api/auth/logout">
+            <button type="submit" className="text-button">
+              Sign out
+            </button>
+          </form>
+        </div>
       ) : null}
     </header>
   );

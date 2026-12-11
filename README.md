@@ -1,6 +1,6 @@
 # Address MDM
 
-A master address register for 13 approved postal areas in Canada and the United States. Version 0.1.0 is the foundation: a Next.js app, a shared-password gate, the Postgres schema, and the one-time seed. Matching, review, verification, and evaluation come in later releases.
+A master address register for 13 approved postal areas in Canada and the United States. Version 0.1.1 adds the matching pipeline and a match tester on top of the v0.1.0 foundation (Next.js, shared-password gate, Postgres schema, and the one-time seed). Review, live Geoapify verification, batch upload, and evaluation come in later releases.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Start the app:
 npm run dev
 ```
 
-Open the site, enter `APP_PASSWORD`, and search the master list. The footer shows the release.
+Open the site, enter `APP_PASSWORD`, and search the master list or open Match to try one address. The footer shows the release. Matching writes a crosswalk row. A low score records a verification stub and does not call Geoapify or create a master.
 
 Other checks:
 
@@ -62,9 +62,19 @@ Names only. Values stay out of the repo, the logs, and the pages.
 | `DATABASE_URL` | Neon Marketplace integration (pooled) | App queries |
 | `DATABASE_URL_UNPOOLED` | Neon Marketplace integration (direct) | Migrations and the seed `COPY` |
 | `APP_PASSWORD` | Josh | Shared password for every page and API route |
-| `GEOAPIFY_API_KEY` | Josh, in v0.1.2 | Not read in v0.1.0 |
-| `VERIFICATION_PROVIDER` | Config, in v0.1.2 | Not read in v0.1.0 |
-| `VERIFICATION_DAILY_BUDGET` | Config, in v0.1.2 | Not read in v0.1.0 |
+| `GEOAPIFY_API_KEY` | Josh, in v0.1.2 | Not read in v0.1.1 |
+| `VERIFICATION_PROVIDER` | Config, in v0.1.2 | Not read in v0.1.1 |
+| `VERIFICATION_DAILY_BUDGET` | Config, in v0.1.2 | Not read in v0.1.1 |
+| `MATCH_STRONG_THRESHOLD` | Optional | Default `0.90` |
+| `MATCH_MIDDLE_THRESHOLD` | Optional | Default `0.70` |
+| `MATCH_WEIGHT_STREET_NUMBER` | Optional | Default `0.30` |
+| `MATCH_WEIGHT_STREET_NAME` | Optional | Default `0.30` |
+| `MATCH_WEIGHT_POSTAL_CODE` | Optional | Default `0.15` |
+| `MATCH_WEIGHT_UNIT` | Optional | Default `0.10` |
+| `MATCH_WEIGHT_STREET_TYPE` | Optional | Default `0.05` |
+| `MATCH_WEIGHT_DIRECTION` | Optional | Default `0.05` |
+| `MATCH_WEIGHT_CITY` | Optional | Default `0.05` |
+| `VERIFICATION_MODE` | Optional | v0.1.1 always stubs. Default `stub`; `live` is ignored until v0.1.2 |
 
 ## What Josh does
 

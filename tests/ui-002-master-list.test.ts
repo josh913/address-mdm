@@ -25,13 +25,14 @@ describe('UI-002 master list', () => {
 
     const master = byAddress.rows[0];
     if (!master) throw new Error('expected an L4E master');
-    await query(
-      `INSERT INTO source_address (raw_input, input_channel, master_id) VALUES ($1, 'api', $2)`,
+    const before = master.source_count;
+    const inserted = await query<{ source_id: string }>(
+      `INSERT INTO source_address (raw_input, input_channel, master_id) VALUES ($1, 'api', $2) RETURNING source_id`,
       ['12261 Yonge Street', master.master_id],
     );
     const again = await searchMasters({ q: '12261 Yonge' });
-    expect(again.rows.find((row) => row.master_id === master.master_id)?.source_count).toBe(1);
-    await query(`DELETE FROM source_address WHERE master_id = $1`, [master.master_id]);
+    expect(again.rows.find((row) => row.master_id === master.master_id)?.source_count).toBe(before + 1);
+    await query(`DELETE FROM source_address WHERE source_id = $1`, [inserted.rows[0]?.source_id]);
 
     const html = renderToStaticMarkup(
       MasterList({

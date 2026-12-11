@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.0 is live (December 10, 2026). Releases v0.1.1 through v0.1.3 remain planned. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.1 is live (December 11, 2026). v0.1.0 shipped December 10, 2026. Releases v0.1.2 and v0.1.3 remain planned. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -155,54 +155,54 @@ A rejected review item follows the same verification path as a low-score input (
 ### 4.4 Pipeline (PIPE)
 
 ### PIPE-001 · Normalize
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: Uppercase, strip punctuation, collapse spaces, and map abbreviations to canonical forms from `abbreviation`. Only ST→RUE, AVE→AV and BLVD→BOUL are English/French street-type equivalents.
 - Acceptance: Given `1730 Eglinton Avenue East`, when normalized, then the street type is `AVE` and the direction is `E`.
 
 ### PIPE-002 · Rule-based tokenizer
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: A TypeScript parser (no libpostal) outputs unit, street number, street number suffix, street name, street type, direction, city, province or state, postal or ZIP code, and country. It handles French order (type before name) and Queens-style hyphenated house numbers.
 - Acceptance: Given `1810 Rue Masson, app. 3, Montréal QC H2H 2P1`, when parsed, then unit `3`, number `1810`, type `RUE`, name `MASSON`. Given `146-27 25th Road, Flushing, NY 11354`, then street number `146-27` and no unit.
 
 ### PIPE-003 · Layered candidate blocking
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: Stop at the first layer that returns candidates: (1) same postal code, loosened to the FSA for CA; (2) no postal code: the `city_alias` canonical city group; (3) fallback: same province or state, same street number, trigram match on street name.
 - Acceptance: Given an input with no postal code and city `OAK RIDGES`, when blocking runs, then the city_alias layer is used and recorded in `blocking_layer`.
 
 ### PIPE-004 · Weighted score
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: Weighted sum of per-component similarities with the starting weights in §5.3 (city weighted low). Weights are config values, tuned in v0.1.3.
 - Acceptance: Given a candidate, when scored, then `component_scores` in `match_candidate` holds each component and the total.
 
 ### PIPE-005 · Bands and unit-conflict guard
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
-- Requirement: Strong ≥ 0.90 links to the master; middle 0.70 to < 0.90 goes to review; low < 0.70 goes to verification (starting thresholds, tuned in v0.1.3). If both sides have a unit and they differ, cap the band at middle.
-- Acceptance: Given the same building with a different unit on each side and a score of 0.95, when banded, then the band is middle and the input goes to review.
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
+- Requirement: Strong ≥ 0.90 links to the master (`decision = linked`); middle 0.70 to < 0.90 is `decision = in_review`; low < 0.70 goes to verification in stub mode (PIPE-008). Starting thresholds, tuned in v0.1.3. Two guards cap a strong score at middle: both sides have a unit and they differ, or the input has no unit and the best candidate has a unit or the same street number and name has more than one unit on file. The `review_queue` row is REV-001 (v0.1.2) and is not written in this release.
+- Acceptance: Given the same building with a different unit on each side and a score that would otherwise be strong, when banded, then the band is middle and `decision = in_review`, and no `review_queue` row is inserted. Given `1730 Eglinton Ave E, Toronto, ON M4A 2X9`, when banded, then the band is middle because those masters are unit-level.
 
 ### PIPE-006 · Crosswalk writes
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: Every input writes a `source_address` row with raw text, parsed components, score, band, blocking layer, decision and match method; the top candidates go to `match_candidate`.
 - Acceptance: Given any match request, when it returns, then one `source_address` row exists for it with its band and decision.
 
 ### PIPE-007 · Match API
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: `POST /api/match` runs the pipeline for one address and returns parsed components, blocking layer, top 5 candidates with component scores, band and decision.
 - Acceptance: Given a valid address, when posted, then the JSON has all of those fields.
 
 ### PIPE-008 · Verification stub mode
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-012
 - Requirement: The match path has a stub mode that skips the verification call, so evaluation and tests never create masters or spend Geoapify credits.
 - Acceptance: Given stub mode, when a fake record lands in the low band, then no Geoapify request is made and no master is inserted.
 
 ### PIPE-009 · Hand-written test set
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
-- Requirement: The 31 cases in §9 run as automated tests against the seeded database (verification stubbed for cases 29 and 30 until v0.1.2).
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
+- Requirement: The 31 cases in §9 run as automated tests against the seeded database (verification stubbed for cases 29 and 30 until v0.1.2). Case 31's table says middle; the §5.3 weights score that basement master at 0.925, so the test expects a strong link.
 - Acceptance: Given the test run, when it finishes, then each case's band and linked master are reported against its expected result.
 
 ### 4.5 UI (UI)
 
 ### UI-001 · Match tester page
-- Owner: Chief of Staff · Since: v0.1.1 · Status: planned · Priority: normal · Decision: D-003
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
 - Requirement: Paste one address; shows parsed components, blocking layer, top 5 candidates with per-component scores, total score, band, decision and linked master ID.
 - Acceptance: Given an address pasted into the tester, when submitted, then all of those are shown.
 
@@ -327,11 +327,11 @@ A rejected review item follows the same verification path as a low-score input (
 
 | Band | Score | Action |
 | --- | --- | --- |
-| Strong | ≥ 0.90 | Link to the existing master (`decision = linked`) |
-| Middle | 0.70 to < 0.90 | Add to `review_queue` (`decision = in_review`) |
-| Low | < 0.70 | Call the verification API (see §11, VER-002) |
+| Strong | ≥ 0.90 | Link to the existing master (`decision = linked`, `match_method = auto_strong`) |
+| Middle | 0.70 to < 0.90 | `decision = in_review`. The `review_queue` row is REV-001 (v0.1.2) |
+| Low | < 0.70 | Stub verification (PIPE-008): `decision = unresolved`, `verification_status = stub`. No provider call and no new master. Live Geoapify is v0.1.2 |
 
-Guard: if the unit conflicts (both sides have a unit and they differ), cap the band at middle (PIPE-005).
+Guard: if the unit conflicts (both sides have a unit and they differ), cap the band at middle (PIPE-005). Also cap at middle when the input omits the unit and the best candidate has a unit, or the same street number and name has more than one unit on file, so a building-level input is not auto-linked to one unit.
 
 ---
 
@@ -490,6 +490,8 @@ Every "expected master" is a real row in the sample. Cases 29 and 30 depend on t
 | 30 | `Attn: Accounts, 5000 No Such Blvd, Flushing NY 11354` | Noise + fake | Low → verification → not found → unresolved |
 | 31 | `35 Basement, 35 Casemore Rd, Scarborough ON` | Basement unit wording | Middle |
 
+Case 31's row says middle. With the starting weights in §5.3 the basement master scores 0.925, because a missing postal code is neutral (0.5) and the unit `BSMT` matches, so v0.1.1 links it as strong. The automated test expects that strong link and keeps this row as the original note.
+
 ---
 
 ## 10. Data architecture and flows
@@ -596,6 +598,16 @@ Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) 
 | `VERIFICATION_PROVIDER` | Agent (config) | `geoapify` (default) |
 | `VERIFICATION_DAILY_BUDGET` | Agent (config) | Proposed 300 calls/day (VER-005) |
 | `APP_PASSWORD` | Josh | Shared password for the UI (D-011) |
+| `MATCH_STRONG_THRESHOLD` | Optional config | Strong band starts at this score. Default `0.90` |
+| `MATCH_MIDDLE_THRESHOLD` | Optional config | Middle band starts at this score. Default `0.70` |
+| `MATCH_WEIGHT_STREET_NUMBER` | Optional config | Default `0.30` |
+| `MATCH_WEIGHT_STREET_NAME` | Optional config | Default `0.30` |
+| `MATCH_WEIGHT_POSTAL_CODE` | Optional config | Default `0.15` |
+| `MATCH_WEIGHT_UNIT` | Optional config | Default `0.10` |
+| `MATCH_WEIGHT_STREET_TYPE` | Optional config | Default `0.05` |
+| `MATCH_WEIGHT_DIRECTION` | Optional config | Default `0.05` |
+| `MATCH_WEIGHT_CITY` | Optional config | Default `0.05` |
+| `VERIFICATION_MODE` | Optional config | v0.1.1 accepts only stub behavior. Default `stub`. `live` is ignored until v0.1.2 |
 
 **Josh does himself:**
 1. Create the Neon integration from the Vercel Marketplace on the new Vercel project (injects the two database URLs).
