@@ -23,7 +23,7 @@ These rules apply to every cloud agent and every person who changes this repo. T
 
 ## Fixed decisions for v0.1
 
-- Verification provider is Geoapify (`VERIFICATION_PROVIDER=geoapify`, D-014). Results below building-level confidence, or with a street or house-number mismatch, count as not found. Show "Powered by Geoapify" and "© OpenStreetMap contributors" in the UI. Stay under 3,000 requests a day (`VERIFICATION_DAILY_BUDGET`, default 2,000; a setting of 3,000 or more falls back to 2,000). When the cap is reached, do not call Geoapify; mark the input "verification skipped (budget)" and open a review row.
+- Verification provider is Geoapify (`VERIFICATION_PROVIDER=geoapify`, D-014). Results below building-level confidence, or with a street or house-number mismatch, count as not found. `inner_part` counts as building level when the house number matches and building confidence is at least 0.9 (D-020). Show "Powered by Geoapify" and "© OpenStreetMap contributors" in the UI. Stay under 3,000 requests a day (`VERIFICATION_DAILY_BUDGET`, default 2,000; a setting of 3,000 or more falls back to 2,000). When the cap is reached, do not call Geoapify; mark the input "verification skipped (budget)" and open a review row. Re-checking a stored response does not call Geoapify and does not count against the budget.
 - A rejected review goes to verification, never straight to a new master (D-010).
 - One shared password (`APP_PASSWORD`, D-011).
 - Never print secrets. Josh pastes `GEOAPIFY_API_KEY` and `APP_PASSWORD` into Vercel himself. Josh merges PRs.

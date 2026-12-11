@@ -1,0 +1,47 @@
+{
+  "results": [
+    {
+      "datasource": {
+        "sourcename": "openstreetmap",
+        "attribution": "© OpenStreetMap contributors",
+        "license": "Open Database License",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      "name": "One Yonge Street",
+      "housenumber": "1",
+      "street": "Yonge Street",
+      "city": "Toronto",
+      "county": "Toronto",
+      "state": "Ontario",
+      "state_code": "ON",
+      "postcode": "M5E 1E5",
+      "country": "Canada",
+      "country_code": "ca",
+      "lon": -79.3745,
+      "lat": 43.6427,
+      "formatted": "One Yonge Street, 1 Yonge Street, Toronto, ON M5E 1E5, Canada",
+      "address_line1": "One Yonge Street",
+      "address_line2": "1 Yonge Street, Toronto, ON M5E 1E5, Canada",
+      "result_type": "amenity",
+      "rank": {
+        "importance": 0.4,
+        "popularity": 3,
+        "confidence": 1,
+        "confidence_city_level": 1,
+        "confidence_street_level": 1,
+        "confidence_building_level": 1,
+        "match_type": "inner_part"
+      },
+      "place_id": "fixture-1-yonge-not-a-live-call"
+    }
+  ],
+  "query": {
+    "text": "1 Yonge St, Toronto, ON M5E 1E5",
+    "housenumber": "1",
+    "street": "Yonge St",
+    "city": "Toronto",
+    "state": "Ontario",
+    "postcode": "M5E 1E5",
+    "country": "Canada"
+  }
+}

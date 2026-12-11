@@ -51,6 +51,30 @@ export async function geoapifySearch(
   }
 }
 
+/**
+ * Read a feature from a Geoapify body (`{ results: [...] }`) or from a single
+ * result object. v0.1.2 stored the result object; v0.1.3 stores the full body.
+ */
+export function featureFromStored(stored: unknown): ProviderFeature | null {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
+  const record = stored as Record<string, unknown>;
+  if (Array.isArray(record.results)) return readFeature(record);
+  if (record.rank != null || record.housenumber != null || record.street != null) {
+    return readFeature({ results: [record] });
+  }
+  return null;
+}
+
+/** Keep the provider payload and record which match_type the rules saw (D-020). */
+export function withRecordedMatchType(stored: unknown, matchType: string | null): unknown {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+    return { match_type: matchType, response: stored ?? null };
+  }
+  const record = stored as Record<string, unknown>;
+  if (record.match_type === matchType) return stored;
+  return { ...record, match_type: matchType };
+}
+
 function readFeature(body: unknown): ProviderFeature | null {
   if (!body || typeof body !== 'object') return null;
   const results = (body as { results?: unknown }).results;

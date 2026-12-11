@@ -2,9 +2,23 @@
 
 One section per version, newest first. Dates are the merge time in ET from the repo host. Every PR adds its entry and cites the requirement IDs it adds, changes or retires (same rule as the Research Desk CHANGELOG).
 
-## Planned: v0.1.3 (dirty-data generator and evaluation)
+## v0.1.3 (inner_part at building level)
 
-Decisions D-012, D-013.
+December 11, 2026 (ET).
+
+Changes: VER-002, VER-003, VER-005.
+
+Decision D-020. No schema change. No new environment variable. No new migration.
+
+- A live Geoapify lookup of `1 Yonge St, Toronto, ON M5E 1E5` in v0.1.2 returned the right building with `match_type` `inner_part`, housenumber `1`, and building confidence 1. VER-002 only treated `full_match` and `match_by_building` as building level, so the row stayed not found and no master was created.
+- `inner_part` now counts as building level when the returned housenumber matches the input after normalization and building confidence is at least 0.9 (`confidence_building_level`, or `confidence` when that field is missing). If either fails, `inner_part` stays not found. `full_match` and `match_by_building` still require `confidence_building_level` = 1, and the street check is unchanged (VER-002).
+- A master created from `inner_part` is standardized from housenumber, street, city, state, postcode, and country. The amenity name (`One Yonge Street`) is not the address line. The full Geoapify body is stored in `verification_response`, with `match_type` recorded on that JSON (VER-003).
+- The stats page can re-check not-found rows that already have a stored response. That path makes no Geoapify call and does not change `decided_at`, so it does not count against the daily budget (VER-005). The existing `1 Yonge St` row can be resolved this way after deploy.
+- Footer and package version are v0.1.3 (APP-003).
+
+## Planned: evaluation (EVAL-001 to EVAL-004)
+
+Decisions D-012, D-013. Not shipped in v0.1.3.
 
 - Seeded, repeatable dirty-data generator, 500 to 2,000 records, 12 mutation types (EVAL-001).
 - Ground-truth CSV and `dirty_record` rows (EVAL-002).

@@ -82,12 +82,19 @@ describe('VER-003 result handling', () => {
           seed_source: null,
         });
 
-        const stored = await query<{ verification_response: { housenumber?: string } | null }>(
+        const stored = await query<{
+          verification_response: {
+            match_type?: string;
+            results?: Array<{ housenumber?: string }>;
+          } | null;
+        }>(
           `SELECT verification_response FROM source_address WHERE source_id = $1`,
           [created.source_id],
         );
-        expect(stored.rows[0]?.verification_response?.housenumber).toBe('88');
-        expect(JSON.stringify(stored.rows[0]?.verification_response)).not.toContain('test-key-do-not-leak');
+        const response = stored.rows[0]?.verification_response;
+        expect(response?.results?.[0]?.housenumber).toBe('88');
+        expect(response?.match_type).toBe('full_match');
+        expect(JSON.stringify(response)).not.toContain('test-key-do-not-leak');
 
         const client = await getPool().connect();
         try {

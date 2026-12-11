@@ -1,6 +1,6 @@
 # Address MDM learning app: Postgres schema and data dictionary
 
-Status: current as of v0.1.2 (December 11, 2026). Applied by `db/migrations/001_schema.sql`. No schema change in v0.1.1 or v0.1.2. Database: Neon Postgres (Vercel Marketplace), Postgres 16 or later.
+Status: current as of v0.1.3 (December 11, 2026). Applied by `db/migrations/001_schema.sql`. No schema change in v0.1.1, v0.1.2, or v0.1.3. Database: Neon Postgres (Vercel Marketplace), Postgres 16 or later.
 Repo location: `docs/SCHEMA.md`. Companion document: `docs/SPEC.md` (master spec with numbered requirements, release plan, test set); decision log: `docs/decisions.md`. Follows the Research Desk spec conventions.
 
 ## 1. Overview
@@ -338,7 +338,7 @@ Source column values: **seed** (one-time seed script), **parser** (normalize/tok
 | blocking_layer | text | yes | Which layer produced the candidates | `city_alias` | matcher |
 | match_method | text | yes | How the final link was made | `auto_strong` | matcher / user |
 | decision | text | no | pending, linked, in_review, new_master, unresolved | `linked` | matcher / user |
-| verification_provider / status / response | text / text / jsonb | yes | Provider (`geoapify` in v0.1), call outcome (not_called, verified, partial, not_found, error, skipped_budget, stub) and raw response | `geoapify` / `verified` | verification API |
+| verification_provider / status / response | text / text / jsonb | yes | Provider (`geoapify` in v0.1), call outcome (not_called, verified, partial, not_found, error, skipped_budget, stub), and the full provider response. `match_type` is recorded on that JSON (D-020) | `geoapify` / `verified` | verification API |
 | created_at / decided_at | timestamptz | created_at no | Timestamps | | system |
 
 ### match_candidate

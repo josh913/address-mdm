@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.2 is live (December 11, 2026). v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Release v0.1.3 remains planned. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.3 is live (December 11, 2026). v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Evaluation (EVAL-001 to EVAL-004) remains planned. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -74,7 +74,9 @@ Four releases, one PR each, mapped to the four build milestones. Chief of Staff 
 | v0.1.0 | 1 | Foundation and seed: Next.js scaffold, shared-password gate, DDL migrations, seed script for the 13 postal areas, alias and abbreviation files, master list | APP-001 to APP-004, DATA-001, SEED-001 to SEED-005, UI-002 |
 | v0.1.1 | 2 | Matching pipeline and tester | PIPE-001 to PIPE-009, UI-001 |
 | v0.1.2 | 3 | Review, Geoapify verification, batch, stats | DATA-002, REV-001, REV-002, VER-001 to VER-006, UI-003 to UI-005 |
-| v0.1.3 | 4 | Dirty-data generator and evaluation | EVAL-001 to EVAL-004 |
+| v0.1.3 | 4 | Accept Geoapify `inner_part` at building level when the house number matches, and re-assess stored not-found responses | VER-002, VER-003, VER-005 |
+
+Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3 and remains planned. v0.1.3 shipped the building-level correction instead (D-020).
 
 ---
 
@@ -246,17 +248,21 @@ A rejected review item follows the same verification path as a low-score input (
 - Acceptance: Given `VERIFICATION_PROVIDER` unset, when verification runs, then Geoapify is used. Given the rendered pages and browser network traffic, then the key does not appear.
 
 ### VER-002 · Building-level check
-- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014, D-020
 - Requirement: A Geoapify result counts as **verified** only if it is at building level and its street and house number agree with the input. Anything below building-level confidence, or with a street or house-number mismatch, counts as **not found**.
-  - Building level (proposed reading of Geoapify's fields): `rank.match_type` is `full_match` or `match_by_building`, and `rank.confidence_building_level` = 1. Geoapify describes `match_type` as the address level that matched and `confidence_building_level` as whether the building is correct ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)). Check against real responses in v0.1.2.
-  - Mismatch: after normalization (PIPE-001), the returned `housenumber` differs from the parsed input street number, or the returned `street` has trigram similarity below a config threshold to the parsed input street name (start 0.6, to be tuned).
-  - The raw response is stored in `source_address.verification_response`.
-- Acceptance: Given `123 Mickey Mouse St` and a Geoapify result at street or city level, when checked, then `verification_status = not_found`. Given a result whose house number differs from the input, then `not_found`. Given a building-level result with matching house number and street, then `verified`.
+  - Building level: `rank.match_type` is `full_match` or `match_by_building`, and `rank.confidence_building_level` = 1. Geoapify describes `match_type` as the address level that matched and `confidence_building_level` as whether the building is correct ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)). That proposed reading was checked against a live response in v0.1.2 on December 11, 2026 and widened (D-020): `match_type` `inner_part` also counts as building level when both of the following hold.
+    1. The returned `housenumber` matches the input house number after normalization (the same comparison as the house-number rule; for example `1` and `1`).
+    2. Building confidence is high: `rank.confidence_building_level` >= 0.9. When that field is missing, `rank.confidence` >= 0.9 is used instead. A present value below 0.9 does not fall back.
+    If either condition fails, `inner_part` stays not found. `full_match` and `match_by_building` are unchanged.
+  - Mismatch: after normalization (PIPE-001), the returned `housenumber` differs from the parsed input street number, or the returned `street` has trigram similarity below a config threshold to the parsed input street name (start 0.6, to be tuned). This street check still applies to `inner_part` once it counts as building level.
+  - The full Geoapify response is stored in `source_address.verification_response`, and `match_type` is recorded on that JSON payload.
+  - A master created from an `inner_part` result is standardized from `housenumber`, `street`, `city`, state or province, `postcode`, and country. The amenity or place name is not the address line.
+- Acceptance: Given `123 Mickey Mouse St` and a Geoapify result at street or city level, when checked, then `verification_status = not_found`. Given a result whose house number differs from the input, then `not_found`. Given a building-level result with matching house number and street, then `verified`. Given the December 11, 2026 response for `1 Yonge St, Toronto, ON M5E 1E5` (`inner_part`, housenumber `1`, building confidence 1), then `verified`, and the master address line is built from `1` and `Yonge Street`, not from the place name `One Yonge Street`. Given `inner_part` with a different house number, or with building confidence 0.5, then `not_found`. Given `full_match` with `confidence_building_level` below 1, then `not_found`.
 
 ### VER-003 · Result handling
-- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010, D-014
-- Requirement: **Verified:** standardize the Geoapify result into the app's components; if it matches an existing master, link (`verification_linked`); otherwise insert a new master with `origin = verification` and `verification_provider = geoapify` (`verification_new`). **Not found, partial or error:** no master; `decision = unresolved`; shown on the stats page.
-- Acceptance: Given a verified result that matches an existing master, then no duplicate master is created and the source links to it. Given not found, then `master_id` stays NULL.
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010, D-014, D-020
+- Requirement: **Verified:** standardize the Geoapify result into the app's components; if it matches an existing master, link (`verification_linked`); otherwise insert a new master with `origin = verification` and `verification_provider = geoapify` (`verification_new`). For an `inner_part` result the components come from the building fields, not the amenity name (VER-002). **Not found, partial or error:** no master; `decision = unresolved`; shown on the stats page. A signed-in user can re-assess those not-found rows from the stats page when `verification_response` is already stored. Re-assess runs these same rules on the stored response and links or creates the master. It does not call Geoapify.
+- Acceptance: Given a verified result that matches an existing master, then no duplicate master is created and the source links to it. Given not found, then `master_id` stays NULL. Given a not-found row whose stored response now passes VER-002, when re-assess runs, then the row links or creates a master from that stored response and no Geoapify request is made.
 
 ### VER-004 · One verification path
 - Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010
@@ -264,9 +270,9 @@ A rejected review item follows the same verification path as a low-score input (
 - Acceptance: Given a rejected review for a fabricated address, when verification returns not found, then no master exists for it.
 
 ### VER-005 · Daily budget well under 3,000 requests
-- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014
-- Requirement: Geoapify Free allows 3,000 credits a day, 1 credit per geocoding request ([Geoapify pricing](https://www.geoapify.com/pricing/)). The app counts its Geoapify calls per UTC day (`verification_provider = geoapify`, status verified, partial, not_found, or error, using `decided_at` as the call time) and stops calling when the count reaches `VERIFICATION_DAILY_BUDGET`. The default is 2,000. A missing value, a value that is not a whole number from 0 up, or a value of 3,000 or more falls back to 2,000 so the cap stays under the free tier. A low-band input past the budget is not sent to Geoapify. It is stored as `decision = in_review`, `verification_status = skipped_budget`, marked "verification skipped (budget)", and a pending `review_queue` row is opened. A reviewer reject past the budget does not call Geoapify either; that item stays `rejected_to_verification` and is marked the same way. Evaluation and the default `VERIFICATION_MODE` stay on the stub path (PIPE-008).
-- Acceptance: Given the day's call count equals the budget, when another low-band input arrives, then no Geoapify request is made, the input is marked "verification skipped (budget)", and a pending review row exists for it.
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014, D-020
+- Requirement: Geoapify Free allows 3,000 credits a day, 1 credit per geocoding request ([Geoapify pricing](https://www.geoapify.com/pricing/)). The app counts its Geoapify calls per UTC day (`verification_provider = geoapify`, status verified, partial, not_found, or error, using `decided_at` as the call time) and stops calling when the count reaches `VERIFICATION_DAILY_BUDGET`. The default is 2,000. A missing value, a value that is not a whole number from 0 up, or a value of 3,000 or more falls back to 2,000 so the cap stays under the free tier. A low-band input past the budget is not sent to Geoapify. It is stored as `decision = in_review`, `verification_status = skipped_budget`, marked "verification skipped (budget)", and a pending `review_queue` row is opened. A reviewer reject past the budget does not call Geoapify either; that item stays `rejected_to_verification` and is marked the same way. Re-assessing a stored response makes no Geoapify request and does not change `decided_at`, so it does not add to the daily count. Evaluation and the default `VERIFICATION_MODE` stay on the stub path (PIPE-008).
+- Acceptance: Given the day's call count equals the budget, when another low-band input arrives, then no Geoapify request is made, the input is marked "verification skipped (budget)", and a pending review row exists for it. Given a not-found row with a stored response, when re-assess marks it verified, then the day's Geoapify call count is unchanged.
 
 ### VER-006 · Attribution and future providers
 - Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-014, D-015
@@ -582,7 +588,7 @@ flowchart TB
 | **Geoapify Geocoding** | **v0.1 default (`VERIFICATION_PROVIDER=geoapify`)** (D-014) | 3,000 credits/day, 1 credit per request ([pricing](https://www.geoapify.com/pricing/)) | Geocoder, not a postal validator. Returns `rank.confidence`, `rank.confidence_city_level`, `rank.confidence_street_level`, `rank.confidence_building_level` and `rank.match_type`. Attribution required on the free plan |
 | Google Address Validation | Documented future option only, not built in v0.1 (D-015) | 5,000 requests/month, then $17.00 per 1,000 ([pricing](https://developers.google.com/maps/billing-and-pricing/pricing)) | Needs billing on a Google Cloud project ([billing](https://developers.google.com/maps/documentation/address-validation/usage-and-billing)) |
 
-Geoapify `rank.match_type` values: `full_match`, `inner_part`, `match_by_building`, `match_by_street`, `match_by_postcode`, `match_by_city_or_disrict`, `match_by_country_or_state`. `rank.confidence_building_level` is 0 to 1 and "evaluates if the building position is correct" ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)).
+Geoapify `rank.match_type` values: `full_match`, `inner_part`, `match_by_building`, `match_by_street`, `match_by_postcode`, `match_by_city_or_disrict`, `match_by_country_or_state`. `rank.confidence_building_level` is 0 to 1 and "evaluates if the building position is correct" ([Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)). v0.1.3 counts `inner_part` as building level when the house number matches and that confidence is at least 0.9 (D-020).
 
 Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) are not part of v0.1. Geocodio returns only the FSA for Canadian addresses unless the input had a full postal code.
 
@@ -622,7 +628,7 @@ Other vendors looked at earlier (Geocodio, Smarty, Canada Post AddressComplete) 
 
 ## 13. Decisions
 
-Full log: `docs/decisions.md`. Josh's December 10, 2026 decisions:
+Full log: `docs/decisions.md`. Josh's December 10 and 11, 2026 decisions:
 
 | ID | Decision |
 |---|---|
@@ -633,9 +639,11 @@ Full log: `docs/decisions.md`. Josh's December 10, 2026 decisions:
 | D-012 | Generated dirty test data with ground truth and evaluation |
 | D-013 | This is v0.1, and changes are expected |
 | D-014 | Geoapify is the v0.1 verification provider |
+| D-020 | `inner_part` counts as building level when the house number matches and building confidence is at least 0.9 |
 
 ## 14. Open questions for Josh
 
 1. Confirm the US source choice (D-007: NYC, LA County and Cook County datasets instead of NAD). It is Chief of Staff's recommendation and Josh has not confirmed it.
-2. The daily budget default is 2,000 (`VERIFICATION_DAILY_BUDGET`). v0.1.2 uses the proposed building-level reading in VER-002 (`full_match` or `match_by_building`, and `confidence_building_level` = 1). Check it against real Geoapify responses once the key is set.
-3. Confirm the repo layout: one `docs/SPEC.md` instead of the desk's `docs/spec/README.md` plus area files.
+2. Confirm the repo layout: one `docs/SPEC.md` instead of the desk's `docs/spec/README.md` plus area files.
+
+The building-level reading in VER-002 was checked against a live Geoapify response on December 11, 2026 and widened in D-020. The daily budget default stays 2,000.

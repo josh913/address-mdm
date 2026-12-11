@@ -5,10 +5,15 @@ import { redactSecrets } from '@/lib/pg-client';
 import { assessBuildingLevel } from '@/lib/verify/assess';
 import { BUDGET_SKIP_NOTE } from '@/lib/verify/attribution';
 import { verificationSettings } from '@/lib/verify/config';
-import { LiveCallBlockedError } from '@/lib/verify/geoapify';
+import { LiveCallBlockedError, withRecordedMatchType } from '@/lib/verify/geoapify';
 import { linkOrCreateMaster, standardizeFeature, streetSimilarity } from '@/lib/verify/masters';
 import { resolveProvider } from '@/lib/verify/providers';
-import { queryFromParsed, type VerificationProvider, type VerificationSettlement } from '@/lib/verify/types';
+import {
+  queryFromParsed,
+  type ProviderFeature,
+  type VerificationProvider,
+  type VerificationSettlement,
+} from '@/lib/verify/types';
 
 /** Serializes the daily cap check with the call it permits. */
 const BUDGET_LOCK_KEY = 8142012;
@@ -105,7 +110,33 @@ export async function verifyParsed(
   if (!fetched.ok) return failed(provider.id, { http_status: fetched.httpStatus, error: fetched.error });
   if (!fetched.feature) return notFound(provider.id, fetched.raw);
 
-  const feature = fetched.feature;
+  return assessFeature(client, {
+    parsed: input.parsed,
+    lexicon: input.lexicon,
+    feature: fetched.feature,
+    providerId: provider.id,
+    streetThreshold: settings.streetThreshold,
+    response: fetched.raw,
+  });
+}
+
+/**
+ * Apply VER-002 and VER-003 to a feature that is already in hand.
+ * Does not call a provider and does not touch the daily budget.
+ */
+export async function assessFeature(
+  client: PoolClient,
+  input: {
+    parsed: ParsedAddress;
+    lexicon: Lexicon;
+    feature: ProviderFeature;
+    providerId: string;
+    streetThreshold: number;
+    /** Full provider body, or the stored verification_response. */
+    response: unknown;
+  },
+): Promise<VerificationSettlement> {
+  const feature = input.feature;
   const standardized = standardizeFeature(feature, input.lexicon);
   const similarity = await streetSimilarity(
     client,
@@ -116,24 +147,26 @@ export async function verifyParsed(
   const assessment = assessBuildingLevel({
     matchType: feature.rank.matchType,
     confidenceBuildingLevel: feature.rank.confidenceBuildingLevel,
+    confidence: feature.rank.confidence,
     returnedHouseNumber: feature.housenumber,
     inputHouseNumber: input.parsed.street_number,
     streetSimilarity: similarity,
-    streetThreshold: settings.streetThreshold,
+    streetThreshold: input.streetThreshold,
   });
+  const recorded = withRecordedMatchType(input.response, feature.rank.matchType);
   if (assessment.outcome !== 'verified' || !standardized) {
-    return notFound(provider.id, feature.raw ?? fetched.raw);
+    return notFound(input.providerId, recorded);
   }
 
-  const saved = await linkOrCreateMaster(client, standardized, provider.id);
+  const saved = await linkOrCreateMaster(client, standardized, input.providerId);
   return {
     decision: saved.created ? 'new_master' : 'linked',
     verificationStatus: 'verified',
     matchMethod: saved.created ? 'verification_new' : 'verification_linked',
     masterId: saved.master.master_id,
     linkedMaster: saved.master,
-    provider: provider.id,
-    response: feature.raw ?? fetched.raw,
+    provider: input.providerId,
+    response: recorded,
     note: null,
     openReview: false,
   };
