@@ -7,7 +7,8 @@ import type { SampleRow } from '../src/lib/seed/types';
 describe('SEED-003 deduped masters', () => {
   it('stores 87,476 masters from 89,513 sample rows and drops a blank street', async () => {
     const counts = await query<{ masters: number; areas: number }>(
-      `SELECT count(*)::int AS masters, count(DISTINCT postal_area)::int AS areas FROM master_address`,
+      `SELECT count(*)::int AS masters, count(DISTINCT postal_area)::int AS areas
+       FROM master_address WHERE origin = 'seed'`,
     );
     expect(counts.rows[0]).toEqual({ masters: 87476, areas: 13 });
 

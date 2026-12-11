@@ -17,6 +17,9 @@ export function Header({ signedIn }: { signedIn: boolean }) {
           <nav className="site-nav" aria-label="Primary">
             <Link href="/">Masters</Link>
             <Link href="/match">Match</Link>
+            <Link href="/review">Review</Link>
+            <Link href="/batch">Batch</Link>
+            <Link href="/stats">Stats</Link>
           </nav>
           <form method="post" action="/api/auth/logout">
             <button type="submit" className="text-button">

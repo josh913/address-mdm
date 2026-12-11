@@ -14,9 +14,9 @@ describe('SEED-004 load runs on the bot computer', () => {
   });
 
   it('keeps the master count unchanged when the load runs twice', async () => {
-    const before = await query<{ n: number }>(`SELECT count(*)::int AS n FROM master_address`);
+    const before = await query<{ n: number }>(`SELECT count(*)::int AS n FROM master_address WHERE origin = 'seed'`);
     const report = await runSeed();
-    const after = await query<{ n: number }>(`SELECT count(*)::int AS n FROM master_address`);
+    const after = await query<{ n: number }>(`SELECT count(*)::int AS n FROM master_address WHERE origin = 'seed'`);
     expect(before.rows[0]?.n).toBe(87476);
     expect(after.rows[0]?.n).toBe(87476);
     expect(report.mastersStored).toBe(87476);

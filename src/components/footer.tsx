@@ -1,3 +1,4 @@
+import { GeoapifyCredit } from '@/components/attribution';
 import { APP_VERSION } from '@/lib/version';
 
 export function Footer() {
@@ -6,6 +7,7 @@ export function Footer() {
       <p>
         Address MDM <span data-app-version={APP_VERSION}>{APP_VERSION}</span>
       </p>
+      <GeoapifyCredit />
     </footer>
   );
 }

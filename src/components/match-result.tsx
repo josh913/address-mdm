@@ -1,3 +1,4 @@
+import { GeoapifyCredit } from '@/components/attribution';
 import type { MatchResponse } from '@/lib/match/types';
 
 const SCORE_LABELS: Array<[keyof MatchResponse['candidates'][number]['component_scores'], string]> = [
@@ -42,6 +43,10 @@ export function MatchResult({ result }: { result: MatchResponse }) {
             <dd>{layerLabel(result.blocking_layer)}</dd>
           </div>
           <div>
+            <dt>Verification</dt>
+            <dd>{verificationLabel(result.verification_status)}</dd>
+          </div>
+          <div>
             <dt>Linked master</dt>
             <dd>{result.linked_master ? result.linked_master.full_address : 'None'}</dd>
           </div>
@@ -59,6 +64,11 @@ export function MatchResult({ result }: { result: MatchResponse }) {
         {result.verification_status === 'stub' ? (
           <p className="note">Verification is stubbed. No provider was called and no master was created.</p>
         ) : null}
+        {result.verification_note ? <p className="note">{result.verification_note}</p> : null}
+        {result.verification_status === 'not_found' ? <p className="note">not found</p> : null}
+        {result.decision === 'new_master' ? <p className="note">verified and new master</p> : null}
+        {result.match_method === 'verification_linked' ? <p className="note">verified and linked</p> : null}
+        {showCredit(result.verification_status) ? <GeoapifyCredit /> : null}
       </section>
 
       <section>
@@ -135,7 +145,22 @@ function bandLabel(band: MatchResponse['band']): string {
 function decisionLabel(decision: MatchResponse['decision']): string {
   if (decision === 'linked') return 'Linked';
   if (decision === 'in_review') return 'In review';
+  if (decision === 'new_master') return 'New master';
   return 'Unresolved';
+}
+
+function verificationLabel(status: MatchResponse['verification_status']): string {
+  if (status === 'not_called') return 'Not called';
+  if (status === 'stub') return 'Stub';
+  if (status === 'verified') return 'Verified';
+  if (status === 'not_found') return 'Not found';
+  if (status === 'skipped_budget') return 'verification skipped (budget)';
+  if (status === 'error') return 'Error';
+  return 'Partial';
+}
+
+function showCredit(status: MatchResponse['verification_status']): boolean {
+  return status !== 'not_called' && status !== 'stub';
 }
 
 function layerLabel(layer: MatchResponse['blocking_layer']): string {

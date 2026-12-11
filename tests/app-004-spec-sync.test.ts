@@ -36,6 +36,20 @@ const LIVE: Record<string, string[]> = {
     'PIPE-009',
     'UI-001',
   ],
+  'v0.1.2': [
+    'DATA-002',
+    'REV-001',
+    'REV-002',
+    'UI-003',
+    'UI-004',
+    'UI-005',
+    'VER-001',
+    'VER-002',
+    'VER-003',
+    'VER-004',
+    'VER-005',
+    'VER-006',
+  ],
 };
 
 describe('APP-004 same-PR spec and changelog update', () => {
@@ -44,8 +58,8 @@ describe('APP-004 same-PR spec and changelog update', () => {
   const changelog = readFileSync('CHANGELOG.md', 'utf8');
 
   it('marks this release live, lists a test file for each requirement, and leaves later work planned', () => {
-    expect(APP_VERSION).toBe('v0.1.1');
-    expect(spec).toContain('v0.1.1 is live');
+    expect(APP_VERSION).toBe('v0.1.2');
+    expect(spec).toContain('v0.1.2 is live');
     expect(changelog).toContain('## v0.1.1');
     expect(changelog).toContain('## v0.1.0');
     for (const [version, ids] of Object.entries(LIVE)) {
@@ -62,6 +76,6 @@ describe('APP-004 same-PR spec and changelog update', () => {
     const later = doc.requirements.filter((item) => item.status !== 'live');
     expect(later.length).toBeGreaterThan(0);
     expect(later.every((item) => item.status === 'planned')).toBe(true);
-    expect(later.every((item) => item.since_version === 'v0.1.2' || item.since_version === 'v0.1.3')).toBe(true);
+    expect(later.every((item) => item.since_version === 'v0.1.3')).toBe(true);
   });
 });

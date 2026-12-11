@@ -1,7 +1,7 @@
 /**
  * Starting weights and bands from SPEC §5.3 and §5.4.
  * Optional env vars override them; invalid values keep the default.
- * Live Geoapify is v0.1.2, so verification stays in stub mode (PIPE-008).
+ * Verification mode, provider, and the daily budget live in src/lib/verify/config.ts.
  */
 
 export type MatchWeights = {
@@ -35,7 +35,6 @@ export type MatchConfig = {
   weights: MatchWeights;
   strongThreshold: number;
   middleThreshold: number;
-  verificationMode: 'stub';
 };
 
 function readUnit(name: string, fallback: number): number {
@@ -62,7 +61,6 @@ export function matchConfig(): MatchConfig {
     },
     strongThreshold,
     middleThreshold,
-    verificationMode: 'stub',
   };
 }
 

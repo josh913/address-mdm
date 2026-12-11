@@ -56,9 +56,10 @@ requirements:
   area: DATA
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/data-002-no-parsed-master.test.ts
   decision: D-010
 - id: SEED-001
   title: Subset seed, 13 approved postal areas
@@ -227,99 +228,110 @@ requirements:
   area: UI
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ui-003-review.test.ts
   decision: D-010
 - id: UI-004
   title: Stats page
   area: UI
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: low
-  tests: []
+  tests:
+    - tests/ui-004-stats.test.ts
   decision: D-014
 - id: UI-005
   title: Batch CSV upload
   area: UI
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ui-005-batch.test.ts
   decision: D-014
 - id: REV-001
   title: Middle band to review
   area: REV
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/rev-001-review-queue.test.ts
   decision: D-003
 - id: REV-002
   title: Reject goes to verification
   area: REV
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/rev-002-reject-verification.test.ts
   decision: D-010, R-01
 - id: VER-001
   title: Geoapify is the v0.1 provider
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-001-provider.test.ts
   decision: D-014
 - id: VER-002
   title: Building-level check
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-002-building-level.test.ts
   decision: D-014
 - id: VER-003
   title: Result handling
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-003-result-handling.test.ts
   decision: D-010, D-014
 - id: VER-004
   title: One verification path
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-004-one-path.test.ts
   decision: D-010
 - id: VER-005
   title: Daily budget well under 3,000 requests
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-005-budget.test.ts
   decision: D-014
 - id: VER-006
   title: Attribution and future providers
   area: VER
   owner: Chief of Staff
   since_version: v0.1.2
-  status: planned
+  status: live
   priority: normal
-  tests: []
+  tests:
+    - tests/ver-006-attribution.test.ts
   decision: D-014, D-015
 - id: EVAL-001
   title: Seeded dirty-data generator

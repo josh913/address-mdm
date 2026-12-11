@@ -10,13 +10,20 @@ Decisions D-012, D-013.
 - Ground-truth CSV and `dirty_record` rows (EVAL-002).
 - Evaluation script: precision and recall per band and per mutation type, threshold grid (EVAL-003, EVAL-004).
 
-## Planned: v0.1.2 (review, verification, batch, stats)
+## v0.1.2 (review, verification, batch, stats)
 
-Decisions D-010, D-014, D-015.
+December 11, 2026 (ET).
 
-- Review queue with approve and reject; reject sends the item to verification (REV-001, REV-002).
-- Geoapify verification adapter, building-level check, attribution, daily budget (VER-001 to VER-005). Google adapter documented as a future option (VER-006).
-- Batch CSV upload up to 500 rows (UI-005). Stats page (UI-004).
+Changes: PIPE-005, PIPE-008, PIPE-009. Adds: DATA-002, REV-001, REV-002, VER-001, VER-002, VER-003, VER-004, VER-005, VER-006, UI-003, UI-004, UI-005.
+
+Decisions D-010, D-014, D-015. No schema change: `001_schema.sql` already has `review_queue`, the verification columns, and `origin` limited to `seed` and `verification`. No new migration.
+
+- A middle-band match writes a pending `review_queue` row with the top candidate as the suggestion (REV-001, PIPE-005). The review page lists the input, the suggested master, and the scores. Approve links the source to that master. Reject sends the input through verification and does not create a master from the parsed text (REV-002, DATA-002, UI-003).
+- Geoapify is the only registered provider (`VERIFICATION_PROVIDER` defaults to `geoapify`). The key is `GEOAPIFY_API_KEY`, read on the server only (VER-001). A result counts as verified only at building level (`full_match` or `match_by_building`, and `confidence_building_level` = 1) when the house number matches and the street-name similarity is at least 0.6 (VER-002). A verified result links to an existing master or inserts one with `origin = verification`. Anything else stays unresolved with no master (VER-003). Low-band matches and rejected reviews use that same path (VER-004).
+- `VERIFICATION_MODE` still defaults to `stub`. `live` calls Geoapify only when the key is set (PIPE-008). The daily cap defaults to 2,000 (`VERIFICATION_DAILY_BUDGET`). A value of 3,000 or more, or an invalid value, falls back to 2,000. When the cap is reached, Geoapify is not called, the row is marked "verification skipped (budget)", and a low-band input opens a review row (VER-005).
+- The footer of every page, and each verification result, shows "Powered by Geoapify" and "© OpenStreetMap contributors". Google Address Validation stays a documented future option (VER-006).
+- Batch CSV upload accepts one address column, at most 500 rows, and the results CSV downloads with a decision on each row (UI-005). The stats page shows masters by city and source, source records by band and decision, the review backlog, today's Geoapify calls against the budget, and the source and Geoapify credits (UI-004).
+- Footer and package version are v0.1.2 (APP-003).
 
 ## v0.1.1 (matching pipeline and tester)
 
