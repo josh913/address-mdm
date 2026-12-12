@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.5 is live (December 12, 2026): the evaluation harness, partial postal credit when the first three characters match, and review-card costs (D-025). The official Neon baseline for the v0.1.4 matcher is committed in `docs/eval/` (D-024). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.5 is live (December 12, 2026): the evaluation harness, partial postal credit when the first three characters match, and review-card costs (D-025). The official Neon baseline for the v0.1.4 matcher is committed in `docs/eval/` (D-024). The official Neon after-scorecard for partial postal credit (evaluation run `ba8216cf-54ce-4f6d-a6b6-123ddc41ec3d`, ship call SHIP) is committed as `docs/eval/v0.1.5-pr2.md` and `docs/eval/v0.1.5-pr2.json` (D-025). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -525,6 +525,8 @@ Verification runs in `stub` mode during evaluation, so fake addresses never crea
 **Evaluation records stay out of the product (D-022):** each record goes through `matchAddress` with input channel `evaluation` and its `dirty_record_id`. No review row is opened. The stats page and the master `source_count` skip `evaluation` rows. A live-mode match with an evaluation record is refused.
 
 **Official baseline (D-024):** the Chief of Staff ran the generator and `evaluate.ts` against Neon with the fixed seed. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
+
+**Official after-scorecard (D-025):** the Chief of Staff ran `evaluate.ts` again on Neon after partial postal credit, same seed and batch. The report (evaluation run `ba8216cf-54ce-4f6d-a6b6-123ddc41ec3d`) is committed as `docs/eval/v0.1.5-pr2.md` and `docs/eval/v0.1.5-pr2.json`. Ship call: SHIP.
 
 **Abandoned runs:** an `evaluation_run` with `finished_at` null is left out of the report's stored result count, `summarizeFinishedRuns`, and `v_evaluation_metrics`. A failed connection can leave such a row. It is not part of the scorecard.
 
