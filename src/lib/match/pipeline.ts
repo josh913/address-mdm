@@ -23,7 +23,7 @@ const TOP_N = 5;
 export async function matchAddress(
   rawInput: string,
   channel: InputChannel = 'api',
-  options?: { batchRef?: string | null },
+  options?: { batchRef?: string | null; evaluation?: { dirtyRecordId: string } },
 ): Promise<MatchResponse> {
   const raw = rawInput.trim();
   if (!raw) throw new MatchInputError('Enter an address');
@@ -34,6 +34,9 @@ export async function matchAddress(
   const parsed = tokenize(raw, lexicon);
   const config = matchConfig();
   const settings = verificationSettings();
+  if (options?.evaluation && settings.mode === 'live') {
+    throw new MatchInputError('Evaluation runs in stub mode only (PIPE-008)');
+  }
   const client = await getPool().connect();
   let started = false;
   try {
@@ -59,7 +62,7 @@ export async function matchAddress(
     let verificationProvider: string | null = null;
     let verificationResponse: unknown = null;
     let verificationNote: string | null = null;
-    let openReview = band === 'middle';
+    let openReview = band === 'middle' && !options?.evaluation;
 
     if (band === 'low') {
       const settlement = await verifyParsed(client, { raw, parsed, lexicon, budgetOpensReview: true });
@@ -71,13 +74,14 @@ export async function matchAddress(
       verificationProvider = settlement.provider;
       verificationResponse = settlement.response;
       verificationNote = settlement.note;
-      openReview = settlement.openReview;
+      openReview = settlement.openReview && !options?.evaluation;
     }
 
     const source = await insertSource(client, {
       raw,
       channel,
       batchRef: options?.batchRef ?? null,
+      dirtyRecordId: options?.evaluation?.dirtyRecordId ?? null,
       parsed,
       score,
       band,
@@ -145,6 +149,7 @@ async function insertSource(
     raw: string;
     channel: InputChannel;
     batchRef: string | null;
+    dirtyRecordId: string | null;
     parsed: ReturnType<typeof tokenize>;
     score: number | null;
     band: MatchResponse['band'];
@@ -173,13 +178,13 @@ async function insertSource(
        p_unit, p_street_number, p_street_number_suffix, p_street_name, p_street_type,
        p_street_direction, p_city, p_province_state, p_postal_code, p_country,
        parser_notes, master_id, score, band, blocking_layer, match_method, decision,
-       verification_provider, verification_status, verification_response, decided_at
+       verification_provider, verification_status, verification_response, decided_at, dirty_record_id
      ) VALUES (
        $1, $2, $3, $4,
        $5, $6, $7, $8, $9,
        $10, $11, $12, $13, $14,
        $15::jsonb, $16, $17, $18, $19, $20, $21,
-       $22, $23, $24::jsonb, CASE WHEN $21 = 'in_review' THEN NULL ELSE now() END
+       $22, $23, $24::jsonb, CASE WHEN $21 = 'in_review' THEN NULL ELSE now() END, $25
      )
      RETURNING source_id`,
     [
@@ -207,6 +212,7 @@ async function insertSource(
       input.verificationProvider,
       input.verificationStatus,
       input.verificationResponse == null ? null : JSON.stringify(input.verificationResponse),
+      input.dirtyRecordId,
     ],
   );
   const source = result.rows[0];

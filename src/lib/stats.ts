@@ -49,11 +49,11 @@ export async function loadStats(): Promise<StatsSnapshot> {
     ),
     query<{ band: string; records: number }>(
       `SELECT coalesce(band, 'none') AS band, count(*)::int AS records
-       FROM source_address GROUP BY 1 ORDER BY 1`,
+       FROM source_address WHERE input_channel <> 'evaluation' GROUP BY 1 ORDER BY 1`,
     ),
     query<{ decision: string; records: number }>(
       `SELECT decision, count(*)::int AS records
-       FROM source_address GROUP BY 1 ORDER BY records DESC, decision`,
+       FROM source_address WHERE input_channel <> 'evaluation' GROUP BY 1 ORDER BY records DESC, decision`,
     ),
     query<{ n: number }>(`SELECT count(*)::int AS n FROM review_queue WHERE status = 'pending'`),
     query<{ n: number }>(CALLS_TODAY_SQL),

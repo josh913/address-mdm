@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.4 is live (December 11, 2026). v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. Evaluation (EVAL-001 to EVAL-004) is planned for v0.1.5. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.5 is live (December 12, 2026): the evaluation harness. The official baseline numbers for the v0.1.4 matcher are run by the Chief of Staff and committed after this release (D-024). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -67,7 +67,7 @@ Same rule as the desk's `AGENTS.md`:
 
 ## 2. Release plan (v0.1)
 
-Each release is one PR. Chief of Staff owns the order. v0.1.0 through v0.1.4 are live. Evaluation is planned for v0.1.5.
+Each release is one PR. Chief of Staff owns the order. v0.1.0 through v0.1.5 are live.
 
 | Release | PR | Scope | Requirement IDs |
 |---|---|---|---|
@@ -76,9 +76,9 @@ Each release is one PR. Chief of Staff owns the order. v0.1.0 through v0.1.4 are
 | v0.1.2 | 3 | Review, Geoapify verification, batch, stats | DATA-002, REV-001, REV-002, VER-001 to VER-006, UI-003 to UI-005 |
 | v0.1.3 | 4 | Accept Geoapify `inner_part` at building level when the house number matches, and re-assess stored not-found responses | VER-002, VER-003, VER-005 |
 | v0.1.4 | 5 | Protected health-check endpoint `GET /api/health` | APP-005, APP-006 |
-| v0.1.5 (planned) | — | Dirty-data generator and evaluation | EVAL-001 to EVAL-004 |
+| v0.1.5 | 6 | Dirty-data generator and evaluation harness (no matcher change) | EVAL-001 to EVAL-004 |
 
-Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3. v0.1.3 shipped the building-level correction instead (D-020), and v0.1.4 shipped the health endpoint (D-021), so evaluation moved to v0.1.5.
+Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3. v0.1.3 shipped the building-level correction instead (D-020), and v0.1.4 shipped the health endpoint (D-021), so evaluation moved to v0.1.5. v0.1.5 ships the harness only: no matcher tuning and no Review card change.
 
 ---
 
@@ -322,23 +322,23 @@ Response shape (example values, not a live reading):
 ### 4.8 Evaluation (EVAL)
 
 ### EVAL-001 · Seeded dirty-data generator
-- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
-- Requirement: `scripts/generate_dirty.ts --seed 20261210 --volume 1000 --batch-name dirty_v1` reads clean masters, applies the mutation mix in §7 and writes `dirty_batch` and `dirty_record`. Volume 500 to 2,000.
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-012, D-023
+- Requirement: `scripts/generate_dirty.ts --seed 20261210 --volume 1000 --batch-name dirty_v1` reads clean masters, applies the mutation mix in §7 and writes `dirty_batch` and `dirty_record`. Volume 500 to 2,000. The seed, volume and generator version are recorded on the batch, in `dirty_manifest.json` and in the command output. The default seed is 20261210; `--seed` and `--volume` change them.
 - Acceptance: Given the same seed and the same masters, when the generator runs twice, then the output files are byte-identical.
 
 ### EVAL-002 · Ground truth
-- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-012, D-023
 - Requirement: Output `dirty_sources.csv` and `dirty_ground_truth.csv` (§7). Each dirty record stores its expected master (`expected_master_id`, NULL for fake) and expected outcome.
 - Acceptance: Given a fake record, when its ground truth is read, then `expected_master_id` is NULL and `is_fake` is true.
 
 ### EVAL-003 · Evaluation metrics
-- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: normal · Decision: D-012
-- Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode, writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8).
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-012, D-022, D-024
+- Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode (it always runs in stub mode, PIPE-008), writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8). The report also gives correct auto-links, wrong auto-links (false merges), the review-band rate, missed matches, new masters created from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL-001 to EVAL-004 acceptance lines. The script never inserts a master. Evaluation records use the `evaluation` input channel, open no review rows, and are left out of the stats page and master source counts (D-022). It writes `<label>.json` and `<label>.md`.
 - Acceptance: Given a completed evaluation, when the report is produced, then it has a row per band and a row per mutation type.
 
 ### EVAL-004 · Threshold grid
-- Owner: Chief of Staff · Since: v0.1.5 · Status: planned · Priority: low · Decision: D-012
-- Requirement: Grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80 in steps of 0.01, with a recommended pair (strong-band precision ≥ 0.98 and the highest strong-band recall; the 0.98 target is a proposal).
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: low · Decision: D-012, D-024
+- Requirement: Grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80 in steps of 0.01, with a recommended pair (strong-band precision ≥ 0.98 and the highest strong-band recall; the 0.98 target is a proposal). Ties go to the higher strong threshold, then fewer missed matches, then the higher middle threshold. When no pair reaches 0.98, the report says so and shows the best available pair instead. The grid is computed from one stored run by re-banding each record's top candidate with the pipeline's own unit guard, so it makes no extra match calls.
 - Acceptance: Given the evaluation report, when opened, then it shows the grid and the recommended pair.
 
 ---
@@ -454,36 +454,52 @@ Script: `scripts/generate_dirty.ts`. Inputs: `--seed 20261210 --volume 1000 --ba
 
 | Mutation type | Share | Example (from a real sample row) |
 | --- | --- | --- |
-| `abbrev_swap` | 15% | `1730 EGLINTON AVENUE EAST` instead of `AVE E` |
+| `abbrev_swap` | 14% | `1730 EGLINTON AVENUE EAST` instead of `AVE E` |
 | `dropped_postal` | 10% | postal code removed |
-| `wrong_postal` | 5% | a neighbouring FSA/ZIP, or one character changed |
-| `typo` | 12% | transposed or substituted letters: `EGLINTN`, `EGLINTNO` |
-| `alias_city` | 12% | `NORTH YORK` written as `TORONTO`, `OAK RIDGES` for Richmond Hill L4E, `FLUSHING` for Queens |
-| `unit_format` | 10% | `Unit 101`, `#101`, `101-1730`, `Apt 101`, `App. 101` |
-| `punctuation_spacing` | 6% | extra commas, double spaces, periods |
-| `casing` | 5% | all lowercase or mixed case |
-| `fr_en_variant` | 8% | `4383 AVENUE DES ERABLES`, `RUE MASSON 1810`, accents dropped |
-| `field_order` | 5% | city before street, postal code first |
+| `wrong_postal` | 3% | one of the first three characters of the postal code or ZIP changed, so the FSA or ZIP prefix is wrong |
+| `wrong_postal_same_fsa` | 3% | one or two characters after the first three changed, so the FSA or ZIP prefix is still right |
+| `typo` | 10% | transposed or substituted letters: `EGLINTN`, `EGLINTNO` |
+| `transposed_numbers` | 4% | two digits of the street number swapped: `1730` becomes `1370` |
+| `alias_city` | 10% | `NORTH YORK` written as `TORONTO`, `OAK RIDGES` for Richmond Hill L4E, `FLUSHING` for Queens |
+| `unit_format` | 8% | `Unit 101`, `#101`, `101-1730`, `Apt 101`, `App. 101` |
+| `missing_unit` | 4% | unit removed from a master that has one |
+| `wrong_unit` | 3% | a different unit number on a building that has units |
+| `punctuation_spacing` | 5% | extra commas, double spaces, periods |
+| `casing` | 4% | all lowercase or mixed case |
+| `fr_en_variant` | 6% | `4383 AVENUE DES ERABLES`, `RUE MASSON 1810`, accents dropped |
+| `field_order` | 4% | city before street, postal code first |
 | `noise` | 4% | `ATTN: RECEIVING`, `C/O`, trailing phone-like text |
 | `fake` | 8% | street number far outside the real range, or an invented street name in a real postal area |
+
+The shares are the primary mutation of each record and sum to 100% (D-023). A record can also pick up one or two more mutations (below). Combinations that make no sense together (for example `dropped_postal` with `wrong_postal`) are not made.
 
 **Multiple mutations:** 60% of non-fake records get one mutation, 30% get two and 10% get three. `mutation_types` lists all of them.
 
 **Output format:**
 - `dirty_sources.csv`: `dirty_record_id, seq, dirty_text`
 - `dirty_ground_truth.csv`: `dirty_record_id, expected_master_id, is_fake, mutation_types, expected_outcome`
-- The same rows go into `dirty_record`. The same seed and the same masters give byte-identical files.
+- `dirty_manifest.json`: the seed, volume, generator version, mutation counts, a fingerprint of the masters read and a hash of each CSV.
+- The same rows go into `dirty_record`. The same seed and the same masters give byte-identical files. Record ids are derived from the batch name, seed and sequence, so they are the same on every database. `expected_master_id` is a database id, so a batch is generated on the database it will be evaluated on. The generator reads seeded masters only (`origin = 'seed'`), so masters added later by verification never change a batch.
+- A batch with an existing name and the same content is left as is. The same name with different content is refused; use a new `--batch-name`.
 
 **Expected outcomes:**
-- Real address with light mutations: `link_existing`.
-- Real address with heavy mutations (wrong postal plus typo, and so on): `review_or_link`.
+- Real address with one light mutation: `link_existing`.
+- Real address with a heavy mutation (`wrong_postal`, `wrong_postal_same_fsa`, `transposed_numbers`, `missing_unit`, `wrong_unit`) or with two or more mutations: `review_or_link`.
 - Fake: `no_master`, which means it should reach the verification step or end unresolved, and must not link to a real master.
 
 ---
 
 ## 8. Evaluation and threshold tuning
 
-Script: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70`. It sends each dirty record through the match path, writes `evaluation_run` and `evaluation_result`, and produces a Markdown report.
+Script: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70 --label <name> --out-dir <dir> --db-label <text>`. It sends each dirty record through the match path in stub mode, writes `evaluation_run` and `evaluation_result`, and produces a Markdown report and a raw JSON file with the same content (`<label>.md`, `<label>.json`). It uses `DATABASE_URL` and prints no secret. Commands and the baseline protocol are in `docs/eval/README.md`.
+
+**Scorecard measures** (D-024):
+- **Correct auto-link:** a strong-band record linked to its ground-truth master.
+- **Wrong auto-link (false merge):** a strong-band record linked to any other master. A fake record that is auto-linked counts here.
+- **Review-band rate:** the share of all records decided middle.
+- **Missed match:** a real record that lands in the low band.
+- **New masters created from unverified input:** masters added during the run plus records decided `new_master`. It must be 0.
+- **Latency:** wall-clock time of each match call, p50 and p95 by nearest rank.
 
 Definitions:
 - **Strong band precision:** of records decided strong, the share linked to the ground-truth master.
@@ -494,7 +510,11 @@ Definitions:
 
 Tuning: grid over strong thresholds 0.85 to 0.95 and middle thresholds 0.60 to 0.80, in steps of 0.01 (EVAL-004).
 
-Verification runs in `stub` mode during evaluation, so fake addresses never create masters or spend Geoapify credits (PIPE-008).
+Verification runs in `stub` mode during evaluation, so fake addresses never create masters or spend Geoapify credits (PIPE-008). The script sets stub mode, removes the Geoapify key from its own process and replaces `fetch` with a function that refuses and counts calls; the report states the count (0).
+
+**Evaluation records stay out of the product (D-022):** each record goes through `matchAddress` with input channel `evaluation` and its `dirty_record_id`. No review row is opened. The stats page and the master `source_count` skip `evaluation` rows. A live-mode match with an evaluation record is refused.
+
+**Official baseline (D-024):** the Chief of Staff runs the generator and `evaluate.ts` against Neon with the fixed seed and commits `docs/eval/baseline-v0.1.4.md` and `.json`. Until then the file holds a placeholder.
 
 ---
 

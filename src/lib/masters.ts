@@ -67,7 +67,7 @@ export async function searchMasters(input: {
     query<MasterHit>(
       `SELECT master_id, full_address, city, municipality_raw, postal_area, postal_code,
               province_state, country, origin,
-              (SELECT count(*)::int FROM source_address s WHERE s.master_id = m.master_id) AS source_count
+              (SELECT count(*)::int FROM source_address s WHERE s.master_id = m.master_id AND s.input_channel <> 'evaluation') AS source_count
        FROM master_address m
        WHERE ${WHERE}
        ORDER BY

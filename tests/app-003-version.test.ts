@@ -5,10 +5,10 @@ import { APP_VERSION } from '../src/lib/version';
 
 describe('APP-003 version label', () => {
   it('shows APP_VERSION from src/lib/version.ts in the footer', () => {
-    expect(APP_VERSION).toBe('v0.1.4');
+    expect(APP_VERSION).toBe('v0.1.5');
     const html = renderToStaticMarkup(Footer());
     expect(html).toContain('Address MDM');
-    expect(html).toContain('v0.1.4');
-    expect(html).toContain('data-app-version="v0.1.4"');
+    expect(html).toContain('v0.1.5');
+    expect(html).toContain('data-app-version="v0.1.5"');
   });
 });
