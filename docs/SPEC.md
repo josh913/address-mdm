@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.5 is live (December 12, 2026): the evaluation harness. The official baseline numbers for the v0.1.4 matcher are run by the Chief of Staff and committed after this release (D-024). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.5 is live (December 12, 2026): the evaluation harness. The official Neon baseline for the v0.1.4 matcher is committed in `docs/eval/` (D-024). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -514,7 +514,7 @@ Verification runs in `stub` mode during evaluation, so fake addresses never crea
 
 **Evaluation records stay out of the product (D-022):** each record goes through `matchAddress` with input channel `evaluation` and its `dirty_record_id`. No review row is opened. The stats page and the master `source_count` skip `evaluation` rows. A live-mode match with an evaluation record is refused.
 
-**Official baseline (D-024):** the Chief of Staff runs the generator and `evaluate.ts` against Neon with the fixed seed and commits `docs/eval/baseline-v0.1.4.md` and `.json`. Until then the file holds a placeholder.
+**Official baseline (D-024):** the Chief of Staff ran the generator and `evaluate.ts` against Neon with the fixed seed. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
 
 ---
 

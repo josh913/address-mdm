@@ -43,7 +43,9 @@ The report has: Run, Scorecard, Acceptance, Precision and recall per band, Per m
 
 ## Official baseline (run by the Chief of Staff)
 
-The baseline is the v0.1.4 matcher, scored once on Neon with the fixed seed. v0.1.5 does not include the numbers: `docs/eval/baseline-v0.1.4.md` holds a placeholder ("numbers from COS run").
+The baseline is the v0.1.4 matcher, scored once on Neon with the fixed seed. The official baseline (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`. Do not edit those two files; to measure again, use a new `--label`.
+
+The commands below are the ones the Chief of Staff ran, kept so the baseline can be reproduced.
 
 Run from a checkout of the v0.1.5 commit, on a machine that has `DATABASE_URL` for Neon (unpooled is fine). The database must already be migrated and seeded.
 
@@ -58,7 +60,7 @@ npm run evaluate -- --batch dirty_v1 --strong 0.90 --middle 0.70 \
   --label baseline-v0.1.4 --db-label neon-prod --out-dir docs/eval
 ```
 
-That writes `docs/eval/baseline-v0.1.4.md` (replacing the placeholder) and `docs/eval/baseline-v0.1.4.json`. Send both files, or the numbers, back to be committed. Check that the Acceptance table has no FAIL on a critical row and that `Seed` reads `20261210`.
+That writes `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`. Running it again overwrites the committed baseline, so use another `--label` or `--out-dir` unless the baseline is meant to be replaced. Check that the Acceptance table has no FAIL on a critical row and that `Seed` reads `20261210`.
 
 Notes for a rerun after a matcher change:
 

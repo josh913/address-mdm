@@ -8,7 +8,7 @@ December 12, 2026 (ET).
 
 Adds: EVAL-001, EVAL-002, EVAL-003, EVAL-004.
 
-Decisions D-022, D-023, D-024. No schema change. No new environment variable. No new migration. Harness only: the matcher, the thresholds and the Review card are unchanged. The official baseline numbers are not in this release; the Chief of Staff runs them against Neon and they are committed in a follow-up (`docs/eval/baseline-v0.1.4.md` holds a placeholder).
+Decisions D-022, D-023, D-024. No schema change. No new environment variable. No new migration. Harness only: the matcher, the thresholds and the Review card are unchanged. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
 
 - `scripts/generate_dirty.ts` builds a seeded, repeatable dirty batch from the seeded masters: 500 to 2,000 records (default 1,000), default seed 20261210, 16 mutation types including same-FSA postal errors, transposed numbers, missing and wrong units, and fabricated addresses that must never link. It writes `dirty_batch`, `dirty_record`, `dirty_sources.csv`, `dirty_ground_truth.csv` and `dirty_manifest.json` (EVAL-001, EVAL-002).
 - `scripts/evaluate.ts` runs each dirty record through the real match path in stub mode and writes `<label>.json` and `<label>.md`: precision and recall per band and per mutation type, correct auto-links, wrong auto-links (false merges), review-band rate, missed matches, new masters from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL acceptance lines (EVAL-003).

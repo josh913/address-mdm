@@ -14,7 +14,6 @@ import {
   predictedMaster,
   type EvalOutcome,
 } from '../src/lib/eval/metrics';
-import { NUMBERS_PLACEHOLDER } from '../src/lib/eval/report';
 import { runEvaluation, type EvaluationReport } from '../src/lib/eval/run';
 import { matchAddress } from '../src/lib/match/pipeline';
 import { MatchInputError } from '../src/lib/match/types';
@@ -153,10 +152,18 @@ describe('EVAL-003 evaluate script', () => {
     ).rejects.toThrow(/No dirty batch named/);
   });
 
-  it('keeps the baseline file as a placeholder until the COS numbers arrive', async () => {
-    const baseline = await readFile(path.resolve(__dirname, '../docs/eval/baseline-v0.1.4.md'), 'utf8');
-    expect(baseline).toContain(NUMBERS_PLACEHOLDER);
-    expect(baseline).not.toMatch(/\d+(\.\d+)?%/);
+  it('commits the official Neon baseline as markdown and json for the same run', async () => {
+    const dir = path.resolve(__dirname, '../docs/eval');
+    const markdown = await readFile(path.join(dir, 'baseline-v0.1.4.md'), 'utf8');
+    const json = JSON.parse(await readFile(path.join(dir, 'baseline-v0.1.4.json'), 'utf8')) as EvaluationReport;
+    expect(json.label).toBe('baseline-v0.1.4');
+    expect(json.batch).toMatchObject({ name: 'dirty_v1', seed: '20261210' });
+    expect(json.harness_ok).toBe(true);
+    expect(json.run.verification_mode).toBe('stub');
+    expect(json.run.provider_requests).toBe(0);
+    expect(json.headline.new_masters_from_unverified_input).toBe(0);
+    expect(markdown).toContain(json.run.evaluation_run_id);
+    expect(markdown).toContain('Seed | 20261210');
   });
 });
 

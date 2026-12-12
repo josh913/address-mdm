@@ -1,8 +1,6 @@
 import type { GridCell } from '@/lib/eval/metrics';
 import type { EvaluationReport } from '@/lib/eval/run';
 
-export const NUMBERS_PLACEHOLDER = 'numbers from COS run';
-
 const pct = (value: number | null, digits = 1): string => (value === null ? 'n/a' : `${(value * 100).toFixed(digits)}%`);
 const num = (value: number | null, digits = 2): string => (value === null ? 'n/a' : value.toFixed(digits));
 const cell = (value: string | number | null): string => (value === null ? 'n/a' : String(value));
@@ -164,29 +162,4 @@ export function renderReport(report: EvaluationReport): string {
   );
   out.push('');
   return `${out.join('\n')}\n`;
-}
-
-/** The committed baseline file before COS has run it. EVAL-003 baseline protocol (docs/eval/README.md). */
-export function renderBaselinePlaceholder(): string {
-  return [
-    '# Baseline v0.1.4 (matcher as shipped in v0.1.4)',
-    '',
-    `Status: **pending** (${NUMBERS_PLACEHOLDER}).`,
-    '',
-    'This file is replaced by the generated report when the Chief of Staff runs the baseline against Neon and the numbers are committed. The raw output goes next to it as `baseline-v0.1.4.json`. The commands are in `docs/eval/README.md`.',
-    '',
-    '## Scorecard',
-    '',
-    `| Measure | Value |
-| --- | --- |
-| Correct auto-links | ${NUMBERS_PLACEHOLDER} |
-| Wrong auto-links (false merges) | ${NUMBERS_PLACEHOLDER} |
-| Review-band rate | ${NUMBERS_PLACEHOLDER} |
-| Missed matches | ${NUMBERS_PLACEHOLDER} |
-| New masters created from unverified input | ${NUMBERS_PLACEHOLDER} (must be 0) |
-| Match latency p50 / p95 | ${NUMBERS_PLACEHOLDER} |`,
-    '',
-    'Sections to appear in the generated report: Run, Scorecard, Acceptance, Precision and recall per band, Per mutation type, Threshold grid.',
-    '',
-  ].join('\n');
 }
