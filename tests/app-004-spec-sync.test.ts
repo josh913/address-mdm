@@ -51,6 +51,7 @@ const LIVE: Record<string, string[]> = {
     'VER-006',
   ],
   'v0.1.4': ['APP-005', 'APP-006'],
+  'v0.1.5': ['EVAL-001', 'EVAL-002', 'EVAL-003', 'EVAL-004'],
 };
 
 describe('APP-004 same-PR spec and changelog update', () => {
@@ -59,8 +60,8 @@ describe('APP-004 same-PR spec and changelog update', () => {
   const changelog = readFileSync('CHANGELOG.md', 'utf8');
 
   it('marks this release live, lists a test file for each requirement, and leaves later work planned', () => {
-    expect(APP_VERSION).toBe('v0.1.4');
-    expect(spec).toContain('v0.1.4 is live');
+    expect(APP_VERSION).toBe('v0.1.5');
+    expect(spec).toContain('v0.1.5 is live');
     expect(changelog).toContain('## v0.1.1');
     expect(changelog).toContain('## v0.1.0');
     for (const [version, ids] of Object.entries(LIVE)) {
@@ -75,7 +76,6 @@ describe('APP-004 same-PR spec and changelog update', () => {
       }
     }
     const later = doc.requirements.filter((item) => item.status !== 'live');
-    expect(later.length).toBeGreaterThan(0);
     expect(later.every((item) => item.status === 'planned')).toBe(true);
     expect(later.every((item) => item.since_version === 'v0.1.5')).toBe(true);
   });

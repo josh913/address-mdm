@@ -362,34 +362,38 @@ requirements:
   area: EVAL
   owner: Chief of Staff
   since_version: v0.1.5
-  status: planned
+  status: live
   priority: normal
-  tests: []
-  decision: D-012
+  tests:
+    - tests/eval-001-generator.test.ts
+  decision: D-012, D-023
 - id: EVAL-002
   title: Ground truth
   area: EVAL
   owner: Chief of Staff
   since_version: v0.1.5
-  status: planned
+  status: live
   priority: normal
-  tests: []
-  decision: D-012
+  tests:
+    - tests/eval-002-ground-truth.test.ts
+  decision: D-012, D-023
 - id: EVAL-003
   title: Evaluation metrics
   area: EVAL
   owner: Chief of Staff
   since_version: v0.1.5
-  status: planned
+  status: live
   priority: normal
-  tests: []
-  decision: D-012
+  tests:
+    - tests/eval-003-evaluate.test.ts
+  decision: D-012, D-022, D-024
 - id: EVAL-004
   title: Threshold grid
   area: EVAL
   owner: Chief of Staff
   since_version: v0.1.5
-  status: planned
+  status: live
   priority: low
-  tests: []
-  decision: D-012
+  tests:
+    - tests/eval-004-grid.test.ts
+  decision: D-012, D-024

@@ -2,13 +2,20 @@
 
 One section per version, newest first. Dates are the merge time in ET from the repo host. Every PR adds its entry and cites the requirement IDs it adds, changes or retires (same rule as the Research Desk CHANGELOG).
 
-## Planned: v0.1.5 evaluation (EVAL-001 to EVAL-004)
+## v0.1.5 (evaluation harness)
 
-Decisions D-012, D-013. Not shipped in v0.1.4. Moved off the original v0.1.3 slot after the building-level correction (D-020) and the health endpoint (D-021).
+December 12, 2026 (ET).
 
-- Seeded, repeatable dirty-data generator, 500 to 2,000 records, 12 mutation types (EVAL-001).
-- Ground-truth CSV and `dirty_record` rows (EVAL-002).
-- Evaluation script: precision and recall per band and per mutation type, threshold grid (EVAL-003, EVAL-004).
+Adds: EVAL-001, EVAL-002, EVAL-003, EVAL-004.
+
+Decisions D-022, D-023, D-024. No schema change. No new environment variable. No new migration. Harness only: the matcher, the thresholds and the Review card are unchanged. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
+
+- `scripts/generate_dirty.ts` builds a seeded, repeatable dirty batch from the seeded masters: 500 to 2,000 records (default 1,000), default seed 20261210, 16 mutation types including same-FSA postal errors, transposed numbers, missing and wrong units, and fabricated addresses that must never link. It writes `dirty_batch`, `dirty_record`, `dirty_sources.csv`, `dirty_ground_truth.csv` and `dirty_manifest.json` (EVAL-001, EVAL-002).
+- `scripts/evaluate.ts` runs each dirty record through the real match path in stub mode and writes `<label>.json` and `<label>.md`: precision and recall per band and per mutation type, correct auto-links, wrong auto-links (false merges), review-band rate, missed matches, new masters from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL acceptance lines (EVAL-003).
+- The report holds the 11 by 21 threshold grid (strong 0.85 to 0.95, middle 0.60 to 0.80) and the recommended pair (EVAL-004).
+- Evaluation records use the `evaluation` input channel: no review rows, and they are left out of the stats page and master source counts (D-022). The script pins stub mode, drops the Geoapify key from its process and blocks `fetch`.
+- `docs/eval/README.md` documents the commands and the baseline protocol. `npm run generate:dirty` and `npm run evaluate` are the script entry points.
+- Footer and package version are v0.1.5 (APP-003).
 
 ## v0.1.4 (protected health endpoint)
 

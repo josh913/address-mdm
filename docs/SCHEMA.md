@@ -326,9 +326,9 @@ Source column values: **seed** (one-time seed script), **parser** (normalize/tok
 | --- | --- | --- | --- | --- | --- |
 | source_id | uuid | no | One row per raw input | | system |
 | raw_input | text | no | Input exactly as received | `Unit 101, 1730 Eglinton Ave. East, Toronto ON` | user / generator |
-| input_channel | text | no | ui, api, batch_csv, evaluation | `ui` | system |
+| input_channel | text | no | ui, api, batch_csv, evaluation. `evaluation` rows are left out of the stats page and master source counts (D-022) | `ui` | system |
 | batch_ref | text | yes | Upload file or dirty batch name | `dirty_v1` | system |
-| dirty_record_id | uuid | yes | Link to the generated dirty record (evaluation only) | | evaluation |
+| dirty_record_id | uuid | yes | Link to the generated dirty record (evaluation only). Set by `scripts/evaluate.ts`; no review row is opened for these (D-022) | | evaluation |
 | normalized_text | text | yes | Uppercased, punctuation-stripped, abbreviations expanded to canonical | | parser |
 | p_unit … p_country | text | yes | Parsed components | `p_unit = 101` | parser |
 | parser_notes | jsonb | yes | Noise removed, ambiguous tokens | `{"noise":["ATTN"]}` | parser |

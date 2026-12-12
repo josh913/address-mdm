@@ -1,6 +1,6 @@
 {
   "name": "address-mdm",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vitest run",
     "migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "generate:dirty": "tsx scripts/generate_dirty.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

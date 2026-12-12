@@ -1,6 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { MatchWeights } from '@/lib/match/config';
-import { matchConfig } from '@/lib/match/config';
+import { matchConfig, type MatchConfig, type MatchWeights } from '@/lib/match/config';
 import type { Band, BlockingLayer, ComponentScores, MatchCandidateView, ParsedAddress, UnitGuard } from '@/lib/match/types';
 
 type ScoreRow = {
@@ -190,7 +189,7 @@ export function round4(value: number | string | null | undefined): number {
 }
 
 export async function distinctUnits(
-  client: PoolClient,
+  client: Pick<PoolClient, 'query'>,
   candidate: MatchCandidateView,
 ): Promise<number> {
   const result = await client.query<{ units: number }>(
@@ -206,11 +205,16 @@ export async function distinctUnits(
   return result.rows[0]?.units ?? 1;
 }
 
-export function decideBand(inputUnit: string | null, top: MatchCandidateView | undefined, siblingUnits: number): {
+export function decideBand(
+  inputUnit: string | null,
+  top: Pick<MatchCandidateView, 'total_score' | 'unit'> | undefined,
+  siblingUnits: number,
+  thresholds: Pick<MatchConfig, 'strongThreshold' | 'middleThreshold'> = matchConfig(),
+): {
   band: Band;
   guard: UnitGuard;
 } {
-  const { strongThreshold, middleThreshold } = matchConfig();
+  const { strongThreshold, middleThreshold } = thresholds;
   if (!top) return { band: 'low', guard: null };
   let band: Band =
     top.total_score >= strongThreshold ? 'strong' : top.total_score >= middleThreshold ? 'middle' : 'low';
