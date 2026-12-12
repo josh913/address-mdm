@@ -1,4 +1,5 @@
 import { ReviewQueue } from '@/components/review-queue';
+import { matchConfig } from '@/lib/match/config';
 import { listPendingReviews } from '@/lib/review';
 import { redactSecrets } from '@/lib/pg-client';
 
@@ -32,7 +33,7 @@ export default async function ReviewPage() {
           become a master unless verification confirms the building.
         </p>
       </section>
-      <ReviewQueue initialItems={items} />
+      <ReviewQueue initialItems={items} weights={matchConfig().weights} />
     </main>
   );
 }

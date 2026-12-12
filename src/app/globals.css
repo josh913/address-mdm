@@ -272,6 +272,17 @@ tbody tr:nth-child(odd) { background: #fbf6ee; }
 
 .review-card h2 { font-size: 1.35rem; }
 
+.score-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.score-short { color: var(--copper); font-weight: 700; }
+
 .stat-figure { font-size: 2.4rem; letter-spacing: -0.03em; }
 
 .match-actions button[type="button"] {

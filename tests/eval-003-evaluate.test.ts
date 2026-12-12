@@ -101,6 +101,9 @@ describe('EVAL-003 evaluate script', () => {
     expect(headline.latency.count).toBe(500);
     expect(headline.latency.p50_ms as number).toBeLessThanOrEqual(headline.latency.p95_ms as number);
     expect(report.acceptance.filter((check) => check.critical).every((check) => check.status === 'pass')).toBe(true);
+    expect(report.acceptance.find((check) => check.check.startsWith('Report has a row'))?.detail).toContain(
+      '500 evaluation_result',
+    );
     for (const id of ['EVAL-001', 'EVAL-002', 'EVAL-003', 'EVAL-004', 'PIPE-008']) {
       expect(report.acceptance.some((check) => check.id === id), id).toBe(true);
     }

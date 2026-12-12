@@ -426,16 +426,18 @@ CREATE TABLE evaluation_result (
 );
 
 CREATE VIEW v_evaluation_metrics AS
-SELECT r.evaluation_run_id,
+SELECT e.evaluation_run_id,
        'band'::text AS slice_type,
-       coalesce(r.predicted_band, 'none') AS slice_value,
+       coalesce(e.predicted_band, 'none') AS slice_value,
        count(*) AS records,
-       avg(CASE WHEN r.is_correct THEN 1 ELSE 0 END) AS precision
-FROM evaluation_result r
+       avg(CASE WHEN e.is_correct THEN 1 ELSE 0 END) AS precision
+FROM evaluation_result e
+JOIN evaluation_run run ON run.evaluation_run_id = e.evaluation_run_id
+WHERE run.finished_at IS NOT NULL
 GROUP BY 1, 2, 3;
 ```
 
-The view above gives precision per predicted band. Recall per mutation type is computed in the evaluation script and written to a report file (CSV/Markdown), because recall needs the expected outcome as its denominator. docs/SPEC.md §8 defines both.
+The view above gives precision per predicted band. It skips `evaluation_run` rows whose `finished_at` is null. Those rows are abandoned (the connection failed before the run finished) and are not a scorecard. Recall per mutation type is computed in the evaluation script and written to a report file (CSV/Markdown), because recall needs the expected outcome as its denominator. docs/SPEC.md §8 defines both.
 
 ## 6. How a dirty test record and its ground truth relate to source_address
 

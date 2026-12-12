@@ -1,18 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import type { ComponentScores } from '@/lib/match/types';
+import { DEFAULT_WEIGHTS, type MatchWeights } from '@/lib/match/config';
+import { formatScorePart, scoreParts } from '@/lib/match/breakdown';
 import type { ReviewItem } from '@/lib/review';
-
-const SCORE_LABELS: Array<[keyof ComponentScores, string]> = [
-  ['street_number', 'Number'],
-  ['street_name', 'Street'],
-  ['postal_code', 'Postal'],
-  ['unit', 'Unit'],
-  ['street_type', 'Type'],
-  ['direction', 'Direction'],
-  ['city', 'City'],
-];
 
 export function ReviewOutcome({ label, fullAddress }: { label: string; fullAddress: string | null }) {
   return (
@@ -29,7 +20,14 @@ type Outcome = {
   full_address: string | null;
 };
 
-export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
+export function ReviewQueue({
+  initialItems,
+  weights = DEFAULT_WEIGHTS,
+}: {
+  initialItems: ReviewItem[];
+  /** The weights the matcher used. Defaults are the §5.3 weights. */
+  weights?: MatchWeights;
+}) {
   const [items, setItems] = useState(initialItems);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [error, setError] = useState('');
@@ -90,14 +88,17 @@ export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
             </div>
           </dl>
           {item.component_scores ? (
-            <dl className="parsed-grid">
-              {SCORE_LABELS.map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd className="code">{item.component_scores?.[key]?.toFixed(2) ?? '—'}</dd>
-                </div>
+            <ul className="score-parts">
+              {scoreParts(item.component_scores, weights).map((part) => (
+                <li
+                  key={part.key}
+                  data-score-part={part.key}
+                  className={part.fullCredit ? 'code' : 'code score-short'}
+                >
+                  {formatScorePart(part)}
+                </li>
               ))}
-            </dl>
+            </ul>
           ) : null}
           <div className="match-actions">
             <button type="button" disabled={pendingId === item.review_id || !item.suggested_master_id} onClick={() => void act(item, 'approve')}>

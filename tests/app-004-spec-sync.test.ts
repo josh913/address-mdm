@@ -51,7 +51,7 @@ const LIVE: Record<string, string[]> = {
     'VER-006',
   ],
   'v0.1.4': ['APP-005', 'APP-006'],
-  'v0.1.5': ['EVAL-001', 'EVAL-002', 'EVAL-003', 'EVAL-004'],
+  'v0.1.5': ['EVAL-001', 'EVAL-002', 'EVAL-003', 'EVAL-004', 'PIPE-010', 'APP-007'],
 };
 
 describe('APP-004 same-PR spec and changelog update', () => {
