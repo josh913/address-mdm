@@ -20,7 +20,10 @@ export type EvaluateRunOptions = {
   outDir: string;
 };
 
-/** EVAL-003 and EVAL-004. Always stub mode. Writes `<label>.json` and `<label>.md` to the output folder. */
+/**
+ * EVAL-003 and EVAL-004. Always stub mode. Writes `<label>.json` and `<label>.md` to the output folder.
+ * The stored result count comes from finished runs only (`finished_at` is set). An abandoned run is ignored.
+ */
 export async function runEvaluate(options: EvaluateRunOptions): Promise<{ report: EvaluationReport; files: string[] }> {
   const report = await runEvaluation(options);
   await mkdir(options.outDir, { recursive: true });

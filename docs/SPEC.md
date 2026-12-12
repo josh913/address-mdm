@@ -1,6 +1,6 @@
 # Address MDM learning app: master spec
 
-- Status: v0.1.5 is live (December 12, 2026): the evaluation harness. The official Neon baseline for the v0.1.4 matcher is committed in `docs/eval/` (D-024). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
+- Status: v0.1.5 is live (December 12, 2026): the evaluation harness, partial postal credit when the first three characters match, and review-card costs (D-025). The official Neon baseline for the v0.1.4 matcher is committed in `docs/eval/` (D-024). The official Neon after-scorecard for partial postal credit (evaluation run `ba8216cf-54ce-4f6d-a6b6-123ddc41ec3d`, ship call SHIP) is committed as `docs/eval/v0.1.5-pr2.md` and `docs/eval/v0.1.5-pr2.json` (D-025). v0.1.4 shipped December 11, 2026. v0.1.3 shipped December 11, 2026. v0.1.2 shipped December 11, 2026. v0.1.1 shipped December 11, 2026. v0.1.0 shipped December 10, 2026. This is v0.1, and changes are expected (D-013).
 - Repo location: `docs/SPEC.md`. Companion files: `docs/SCHEMA.md` (DDL and data dictionary), `docs/decisions.md` (decision log), `CHANGELOG.md`, `AGENTS.md` (builder rules) and `docs/requirements.yaml` (machine index).
 - Conventions: this spec follows the Research Desk spec conventions (source: `josh-sheriff/research-desk`, `docs/spec/`, `docs/decisions.md`, `CHANGELOG.md`, `AGENTS.md`; local copy `/workspace/research-desk-specs/docs-pr-pack/`).
 - Purpose: a slimmed-down rebuild of the address master data management (MDM) service Josh built at Altus Group, to test agentic coding (D-001).
@@ -76,9 +76,9 @@ Each release is one PR. Chief of Staff owns the order. v0.1.0 through v0.1.5 are
 | v0.1.2 | 3 | Review, Geoapify verification, batch, stats | DATA-002, REV-001, REV-002, VER-001 to VER-006, UI-003 to UI-005 |
 | v0.1.3 | 4 | Accept Geoapify `inner_part` at building level when the house number matches, and re-assess stored not-found responses | VER-002, VER-003, VER-005 |
 | v0.1.4 | 5 | Protected health-check endpoint `GET /api/health` | APP-005, APP-006 |
-| v0.1.5 | 6 | Dirty-data generator and evaluation harness (no matcher change) | EVAL-001 to EVAL-004 |
+| v0.1.5 | 6 | Dirty-data generator, evaluation harness, partial postal credit, review-card costs | EVAL-001 to EVAL-004, PIPE-010, APP-007 |
 
-Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3. v0.1.3 shipped the building-level correction instead (D-020), and v0.1.4 shipped the health endpoint (D-021), so evaluation moved to v0.1.5. v0.1.5 ships the harness only: no matcher tuning and no Review card change.
+Evaluation (EVAL-001 to EVAL-004) was the original scope of release v0.1.3. v0.1.3 shipped the building-level correction instead (D-020), and v0.1.4 shipped the health endpoint (D-021), so evaluation moved to v0.1.5. The harness shipped first. Partial postal credit and the review-card cost display are the same release (D-025). Thresholds and the other weights are unchanged.
 
 ---
 
@@ -135,6 +135,11 @@ A rejected review item follows the same verification path as a low-score input (
   Overall `status` is `fail` if the database check fails or times out; otherwise `degraded` if masters are zero, the budget is used up, or live mode is set without a key; otherwise `ok`. HTTP status is 200 for `ok` and `degraded`, and 503 for `fail`. The rollup is a pure function for unit tests.
   **No `?deep=1` option in v0.1.4.** A live Geoapify validation call would spend a credit from the daily budget and add a counted call, and it only proves the key works at that moment. The key-configured flag plus the stored results of real lookups are enough for a learning app. It can be added later if a revoked key ever goes unnoticed.
 - Acceptance: Given a reachable Neon database with seeded masters, a configured key and budget left, when `/api/health` is called with the session, then status `ok`, HTTP 200, the masters count matches `SELECT count(*) FROM master_address`, and the budget used matches the stats page. Given the database is unreachable, then status `fail` and HTTP 503. Given zero masters, or the budget used up, then status `degraded` and HTTP 200. Given any call without `?deep=1` (that is, every call), then no Geoapify request is made.
+
+### APP-007 · Review card shows the cost of a short part
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-025
+- Requirement: On each review card, an address part whose matcher score is below 1.00 is shown in red with its cost. The line looks like `Postal 0.00 (-0.15)`. Cost is that part's §5.3 weight times (1 − score), rounded to four decimal places the same way as the matcher's total. The scores are the `component_scores` the matcher stored, and the weights are the matcher's weights. A part at 1.00 stays plain, with no cost.
+- Acceptance: Given a review item whose postal score is 0, when the card renders, then it shows `Postal 0.00 (-0.15)` in red. Given a part scored 1.00, then that part is not red and has no cost.
 
 Response shape (example values, not a live reading):
 
@@ -212,8 +217,8 @@ Response shape (example values, not a live reading):
 - Acceptance: Given an input with no postal code and city `OAK RIDGES`, when blocking runs, then the city_alias layer is used and recorded in `blocking_layer`.
 
 ### PIPE-004 · Weighted score
-- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003
-- Requirement: Weighted sum of per-component similarities with the starting weights in §5.3 (city weighted low). Weights are config values, tuned in v0.1.3.
+- Owner: Chief of Staff · Since: v0.1.1 · Status: live · Priority: normal · Decision: D-003, D-025
+- Requirement: Weighted sum of per-component similarities with the starting weights in §5.3 (city weighted low). Weights are config values. Postal similarity, including partial credit when the first three characters match, is §5.3 and PIPE-010. Thresholds and the other weights are unchanged in this change.
 - Acceptance: Given a candidate, when scored, then `component_scores` in `match_candidate` holds each component and the total.
 
 ### PIPE-005 · Bands and unit-conflict guard
@@ -241,6 +246,11 @@ Response shape (example values, not a live reading):
 - Requirement: The 31 cases in §9 run as automated tests against the seeded database. Cases 29 and 30 stay on the stub path in this set so the suite does not call Geoapify; live not-found behaviour is VER-002. Case 31's table says middle; the §5.3 weights score that basement master at 0.925, so the test expects a strong link.
 - Acceptance: Given the test run, when it finishes, then each case's band and linked master are reported against its expected result.
 
+### PIPE-010 · Partial postal credit for a shared FSA
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-025
+- Requirement: When both postal codes are present and differ, but the first three characters match, the postal component scores 0.5. A missing postal stays 0.5. An input that is only the FSA, or only a ZIP5, and agrees with the master stays 0.6. A different first three characters scores 0. The postal weight stays 0.15. The other weights and the band thresholds stay as in §5.3 and §5.4.
+- Acceptance: Given input `200 St Patrick St, Toronto, ON M5T 1K4` and master `200 ST PATRICK ST, TORONTO, ON M5T 1V4`, when scored, then the postal component is 0.5 and the total is 0.925. Given a different first three characters, the postal component is 0. Given no postal, the postal component is 0.5. No Geoapify request is made.
+
 ### 4.5 UI (UI)
 
 ### UI-001 · Match tester page
@@ -254,8 +264,8 @@ Response shape (example values, not a live reading):
 - Acceptance: Given the seeded database, when an L4E address is searched, then Richmond Hill L4E masters are listed.
 
 ### UI-003 · Review queue page
-- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010
-- Requirement: Pending middle-band cases with the input, suggested master and scores. Two actions: **Approve** (link to the suggested master) and **Reject** (send to verification).
+- Owner: Chief of Staff · Since: v0.1.2 · Status: live · Priority: normal · Decision: D-010, D-025
+- Requirement: Pending middle-band cases with the input, suggested master and scores. A part below 1.00 is shown in red with its cost (APP-007). Two actions: **Approve** (link to the suggested master) and **Reject** (send to verification).
 - Acceptance: Given a pending item, when the user clicks Reject, then the item leaves pending and the verification outcome is shown (verified and linked, verified and new master, or not found).
 
 ### UI-004 · Stats page
@@ -332,9 +342,9 @@ Response shape (example values, not a live reading):
 - Acceptance: Given a fake record, when its ground truth is read, then `expected_master_id` is NULL and `is_fake` is true.
 
 ### EVAL-003 · Evaluation metrics
-- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-012, D-022, D-024
-- Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode (it always runs in stub mode, PIPE-008), writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8). The report also gives correct auto-links, wrong auto-links (false merges), the review-band rate, missed matches, new masters created from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL-001 to EVAL-004 acceptance lines. The script never inserts a master. Evaluation records use the `evaluation` input channel, open no review rows, and are left out of the stats page and master source counts (D-022). It writes `<label>.json` and `<label>.md`.
-- Acceptance: Given a completed evaluation, when the report is produced, then it has a row per band and a row per mutation type.
+- Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: normal · Decision: D-012, D-022, D-024, D-025
+- Requirement: `scripts/evaluate.ts --batch dirty_v1 --strong 0.90 --middle 0.70` sends each dirty record through the match path in stub mode (it always runs in stub mode, PIPE-008), writes `evaluation_run` and `evaluation_result`, and reports precision and recall per band and per mutation type (§8). The report also gives correct auto-links, wrong auto-links (false merges), the review-band rate, missed matches, new masters created from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL-001 to EVAL-004 acceptance lines. The script never inserts a master. Evaluation records use the `evaluation` input channel, open no review rows, and are left out of the stats page and master source counts (D-022). It writes `<label>.json` and `<label>.md`. Reports, the finished-run summary, and `v_evaluation_metrics` ignore `evaluation_run` rows whose `finished_at` is null.
+- Acceptance: Given a completed evaluation, when the report is produced, then it has a row per band and a row per mutation type. Given an `evaluation_run` with `finished_at` null and result rows, when the summary is read, then those rows are not in the totals.
 
 ### EVAL-004 · Threshold grid
 - Owner: Chief of Staff · Since: v0.1.5 · Status: live · Priority: low · Decision: D-012, D-024
@@ -363,7 +373,7 @@ Response shape (example values, not a live reading):
 | --- | --- | --- |
 | Street number | 0.30 | Exact = 1, else 0 |
 | Street name | 0.30 | `similarity()` (pg_trgm) on unaccented names |
-| Postal code | 0.15 | Full exact = 1, FSA/ZIP5 only = 0.6, missing = 0.5 (neutral), conflict = 0 |
+| Postal code | 0.15 | Full exact = 1. Input is only the FSA or only ZIP5 and it matches the master = 0.6. Full codes differ but the first three characters match = 0.5. Missing = 0.5 (neutral). Any other conflict = 0 |
 | Unit | 0.10 | Both empty = 1, exact = 1, one missing = 0.3, conflict = 0 |
 | Street type | 0.05 | Exact or equivalent = 1, missing = 0.5 |
 | Direction | 0.05 | Same as street type |
@@ -515,6 +525,12 @@ Verification runs in `stub` mode during evaluation, so fake addresses never crea
 **Evaluation records stay out of the product (D-022):** each record goes through `matchAddress` with input channel `evaluation` and its `dirty_record_id`. No review row is opened. The stats page and the master `source_count` skip `evaluation` rows. A live-mode match with an evaluation record is refused.
 
 **Official baseline (D-024):** the Chief of Staff ran the generator and `evaluate.ts` against Neon with the fixed seed. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
+
+**Official after-scorecard (D-025):** the Chief of Staff ran `evaluate.ts` again on Neon after partial postal credit, same seed and batch. The report (evaluation run `ba8216cf-54ce-4f6d-a6b6-123ddc41ec3d`) is committed as `docs/eval/v0.1.5-pr2.md` and `docs/eval/v0.1.5-pr2.json`. Ship call: SHIP.
+
+**Abandoned runs:** an `evaluation_run` with `finished_at` null is left out of the report's stored result count, `summarizeFinishedRuns`, and `v_evaluation_metrics`. A failed connection can leave such a row. It is not part of the scorecard.
+
+**Rerun after a matcher change:** the generator does not read scores. The same seed, volume and masters regenerate the same batch, so generate does not need to be run again. Run `evaluate.ts` with a new `--label`.
 
 ---
 

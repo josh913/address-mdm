@@ -1,5 +1,13 @@
 import type { PoolClient } from 'pg';
-import { matchConfig, type MatchConfig, type MatchWeights } from '@/lib/match/config';
+import {
+  POSTAL_MISSING_SCORE,
+  POSTAL_PREFIX_ONLY_SCORE,
+  POSTAL_SAME_FSA_SCORE,
+  matchConfig,
+  type MatchConfig,
+  type MatchWeights,
+} from '@/lib/match/config';
+import { round4 } from '@/lib/match/breakdown';
 import type { Band, BlockingLayer, ComponentScores, MatchCandidateView, ParsedAddress, UnitGuard } from '@/lib/match/types';
 
 type ScoreRow = {
@@ -39,10 +47,12 @@ const SELECT_SCORED = `
            CASE WHEN $2 = '' THEN 0
                 ELSE similarity(immutable_unaccent(m.street_name), immutable_unaccent($2)) END AS c_name,
            CASE
-             WHEN $3 = '' OR m.postal_code IS NULL THEN 0.5
+             WHEN $3 = '' OR m.postal_code IS NULL THEN ${POSTAL_MISSING_SCORE}
              WHEN m.postal_code = $3 THEN 1
-             WHEN length($3) = 3 AND m.postal_code LIKE $3 || '%' THEN 0.6
-             WHEN length($3) = 5 AND left(m.postal_code, 5) = $3 AND length(m.postal_code) > 5 THEN 0.6
+             WHEN length($3) = 3 AND m.postal_code LIKE $3 || '%' THEN ${POSTAL_PREFIX_ONLY_SCORE}
+             WHEN length($3) = 5 AND left(m.postal_code, 5) = $3 AND length(m.postal_code) > 5 THEN ${POSTAL_PREFIX_ONLY_SCORE}
+             WHEN length($3) >= 3 AND length(coalesce(m.postal_code, '')) >= 3
+                  AND left($3, 3) = left(m.postal_code, 3) THEN ${POSTAL_SAME_FSA_SCORE}
              ELSE 0
            END AS c_postal,
            CASE
@@ -182,11 +192,7 @@ function toCandidate(row: ScoreRow, rank: number, layer: BlockingLayer): MatchCa
   };
 }
 
-export function round4(value: number | string | null | undefined): number {
-  const number = typeof value === 'number' ? value : Number(value ?? 0);
-  if (!Number.isFinite(number)) return 0;
-  return Math.round(number * 10000) / 10000;
-}
+export { round4 };
 
 export async function distinctUnits(
   client: Pick<PoolClient, 'query'>,

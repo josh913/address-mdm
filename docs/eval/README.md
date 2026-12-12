@@ -64,7 +64,9 @@ That writes `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
 
 Notes for a rerun after a matcher change:
 
-- Use the same batch name and seed so runs compare. Use a new label, for example `after-fsa-credit`.
+- Use the same batch name and seed so runs compare. Use a new label, for example `v0.1.5-pr2`.
+- The generator does not read the matcher. A scoring change does not change the records. Do not re-run generate when the seed, volume and seeded masters are unchanged. Run evaluate again.
 - A new `--batch-name` is needed if you change `--seed` or `--volume`.
 - If the seeded masters change, the manifest fingerprint changes and the Acceptance table reports that the batch no longer regenerates. Make a new batch.
+- An `evaluation_run` with `finished_at` null is an abandoned connection. The report's stored count, `summarizeFinishedRuns` and `v_evaluation_metrics` ignore it. Apply `002_finished_evaluation_runs.sql` (`npm run migrate`) so the view on an existing database matches.
 - The run takes a few minutes on Neon because each record is a full match.

@@ -2,19 +2,23 @@
 
 One section per version, newest first. Dates are the merge time in ET from the repo host. Every PR adds its entry and cites the requirement IDs it adds, changes or retires (same rule as the Research Desk CHANGELOG).
 
-## v0.1.5 (evaluation harness)
+## v0.1.5 (evaluation harness and postal credit)
 
 December 12, 2026 (ET).
 
-Adds: EVAL-001, EVAL-002, EVAL-003, EVAL-004.
+Adds: EVAL-001, EVAL-002, EVAL-003, EVAL-004, PIPE-010, APP-007.
+Changes: PIPE-004, UI-003, EVAL-003.
 
-Decisions D-022, D-023, D-024. No schema change. No new environment variable. No new migration. Harness only: the matcher, the thresholds and the Review card are unchanged. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`.
+Decisions D-022, D-023, D-024, D-025. The official Neon baseline of the v0.1.4 matcher (seed 20261210, batch `dirty_v1`, evaluation run `c2eda767-72b9-4bc6-b69c-3fcd77189ab5`) is committed as `docs/eval/baseline-v0.1.4.md` and `docs/eval/baseline-v0.1.4.json`. The official Neon after-scorecard for partial postal credit (same seed and batch, evaluation run `ba8216cf-54ce-4f6d-a6b6-123ddc41ec3d`) is committed as `docs/eval/v0.1.5-pr2.md` and `docs/eval/v0.1.5-pr2.json`. Ship call: SHIP. Correct auto-links 500 to 540, wrong auto-links stayed 4, review-band rate 38.3% to 34.5%, missed matches 109 to 107, and `wrong_postal_same_fsa` strong recall 1.4% to 58.6% with 0 wrong. Partial postal credit and the review-card cost landed in the same release. Thresholds and the other weights are unchanged. No new environment variable. Migration `002_finished_evaluation_runs.sql` replaces `v_evaluation_metrics` so an abandoned run is excluded.
 
 - `scripts/generate_dirty.ts` builds a seeded, repeatable dirty batch from the seeded masters: 500 to 2,000 records (default 1,000), default seed 20261210, 16 mutation types including same-FSA postal errors, transposed numbers, missing and wrong units, and fabricated addresses that must never link. It writes `dirty_batch`, `dirty_record`, `dirty_sources.csv`, `dirty_ground_truth.csv` and `dirty_manifest.json` (EVAL-001, EVAL-002).
 - `scripts/evaluate.ts` runs each dirty record through the real match path in stub mode and writes `<label>.json` and `<label>.md`: precision and recall per band and per mutation type, correct auto-links, wrong auto-links (false merges), review-band rate, missed matches, new masters from unverified input (must be 0), match latency p50 and p95, and pass or fail against the EVAL acceptance lines (EVAL-003).
 - The report holds the 11 by 21 threshold grid (strong 0.85 to 0.95, middle 0.60 to 0.80) and the recommended pair (EVAL-004).
 - Evaluation records use the `evaluation` input channel: no review rows, and they are left out of the stats page and master source counts (D-022). The script pins stub mode, drops the Geoapify key from its process and blocks `fetch`.
 - `docs/eval/README.md` documents the commands and the baseline protocol. `npm run generate:dirty` and `npm run evaluate` are the script entry points.
+- A postal code that shares the first three characters with the master but is not the same full code scores 0.5, the same neutral value as a missing postal. An input that is only an FSA or only a ZIP5 and agrees with the master still scores 0.6. A different first three characters still scores 0. The postal weight stays 0.15 (PIPE-010, PIPE-004, D-025). `200 St Patrick St, Toronto, ON M5T 1K4` against `200 ST PATRICK ST, TORONTO, ON M5T 1V4` scores 0.925 and can auto-link when the rest of the address matches.
+- The review card shows each part below 1.00 in red with its cost, weight × (1 − score), for example `Postal 0.00 (-0.15)`. Parts at 1.00 stay plain. The figures are the matcher's component scores and the §5.3 weights (APP-007, UI-003).
+- Evaluation reports and `v_evaluation_metrics` ignore `evaluation_run` rows with `finished_at` null. A failed connection can leave such a row; it is not part of the scorecard (EVAL-003).
 - Footer and package version are v0.1.5 (APP-003).
 
 ## v0.1.4 (protected health endpoint)

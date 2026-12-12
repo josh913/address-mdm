@@ -23,6 +23,7 @@ import {
   type Metrics,
   type MutationRow,
 } from '@/lib/eval/metrics';
+import { summarizeFinishedRuns } from '@/lib/eval/summary';
 import { matchConfig, type MatchWeights } from '@/lib/match/config';
 import { matchAddress } from '@/lib/match/pipeline';
 import { distinctUnits } from '@/lib/match/score';
@@ -298,6 +299,8 @@ export async function runEvaluation(options: EvaluateOptions): Promise<Evaluatio
       [batch.dirty_batch_id],
     );
 
+    const finished = await summarizeFinishedRuns(client, batch.name);
+    const storedRun = finished.find((row) => row.evaluation_run_id === runId);
     const metrics = computeMetrics(outcomes);
     const bands = bandRows(outcomes);
     const mutations = mutationRows(outcomes);
@@ -317,7 +320,7 @@ export async function runEvaluation(options: EvaluateOptions): Promise<Evaluatio
       grid,
       bandCount: bands.length,
       mutationCount: mutations.length,
-      writtenResults: outcomes.length,
+      writtenResults: storedRun?.records ?? 0,
     });
 
     return {

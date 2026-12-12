@@ -173,7 +173,8 @@ requirements:
   priority: normal
   tests:
     - tests/pipe-004-score.test.ts
-  decision: D-003
+    - tests/pipe-010-postal-fsa.test.ts
+  decision: D-003, D-025
 - id: PIPE-005
   title: Bands and unit-conflict guard
   area: PIPE
@@ -253,7 +254,8 @@ requirements:
   priority: normal
   tests:
     - tests/ui-003-review.test.ts
-  decision: D-010
+    - tests/app-007-review-cost.test.ts
+  decision: D-010, D-025
 - id: UI-004
   title: Stats page
   area: UI
@@ -386,7 +388,8 @@ requirements:
   priority: normal
   tests:
     - tests/eval-003-evaluate.test.ts
-  decision: D-012, D-022, D-024
+    - tests/eval-003-abandoned-run.test.ts
+  decision: D-012, D-022, D-024, D-025
 - id: EVAL-004
   title: Threshold grid
   area: EVAL
@@ -397,3 +400,23 @@ requirements:
   tests:
     - tests/eval-004-grid.test.ts
   decision: D-012, D-024
+- id: PIPE-010
+  title: Partial postal credit for a shared FSA
+  area: PIPE
+  owner: Chief of Staff
+  since_version: v0.1.5
+  status: live
+  priority: normal
+  tests:
+    - tests/pipe-010-postal-fsa.test.ts
+  decision: D-025
+- id: APP-007
+  title: Review card shows the cost of a short part
+  area: APP
+  owner: Chief of Staff
+  since_version: v0.1.5
+  status: live
+  priority: normal
+  tests:
+    - tests/app-007-review-cost.test.ts
+  decision: D-025

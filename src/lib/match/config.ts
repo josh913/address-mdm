@@ -24,6 +24,17 @@ export const DEFAULT_WEIGHTS: MatchWeights = {
   city: 0.05,
 };
 
+/**
+ * Postal component scores (D-025). The weight stays `DEFAULT_WEIGHTS.postal_code`.
+ * A missing postal is neutral. A shared first three characters with a different full
+ * code is the same neutral value: the FSA agrees and the rest disagrees, so neither
+ * side wins. 0.6 is only for an input that is itself just the prefix and does not
+ * contradict the master.
+ */
+export const POSTAL_MISSING_SCORE = 0.5;
+export const POSTAL_SAME_FSA_SCORE = 0.5;
+export const POSTAL_PREFIX_ONLY_SCORE = 0.6;
+
 /** English/French street-type pairs. PIPE-001: only these three. */
 export const STREET_TYPE_EQUIVALENTS: ReadonlyArray<readonly [string, string]> = [
   ['ST', 'RUE'],
